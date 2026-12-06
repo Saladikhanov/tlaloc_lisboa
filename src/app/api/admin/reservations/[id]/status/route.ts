@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { isAdminRequestAuthenticated } from "@/lib/admin-request";
+import { notifyGuestConfirmed } from "@/lib/reservation-guest-confirmation";
 import { updateReservationStatus } from "@/lib/reservation-store";
 
 type Payload = {
@@ -24,8 +25,14 @@ export async function PATCH(
 
   try {
     const reservation = await updateReservationStatus(id, status);
+    if (status === "confirmed") {
+      after(() => notifyGuestConfirmed(id));
+    }
     return NextResponse.json({ data: reservation });
   } catch {
-    return NextResponse.json({ error: "Could not update reservation status." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Could not update reservation status." },
+      { status: 400 },
+    );
   }
 }

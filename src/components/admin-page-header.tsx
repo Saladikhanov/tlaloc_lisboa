@@ -45,7 +45,7 @@ export default function AdminPageHeader() {
             transition={headerTransition}
           >
             {/* The word "Today" is already in the navigation, so the page shows just the clock */}
-            <div className="admin-v2 admin-today-head">
+            <div className="admin-ui admin-today-head">
               <h1 className="visually-hidden">Today</h1>
               <time className="admin-today-clock" suppressHydrationWarning>
                 {currentTimeLabel}

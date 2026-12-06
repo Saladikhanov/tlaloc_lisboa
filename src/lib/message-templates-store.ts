@@ -138,17 +138,21 @@ export const renderTemplateWithReservation = (
   reservation: ReservationRecord,
   locale: "en" | "pt",
 ): string => {
+  // Saved templates may still use {firstName}, {lastName} and {occasion}. The booking now has
+  // one name field and one notes field, so the first word is the first name and the rest the
+  // last name; {occasion} is kept as a placeholder that prints "-".
+  const [firstName = "", ...lastNameParts] = reservation.fullName.trim().split(/\s+/);
   const variables: Record<string, string> = {
-    firstName: reservation.firstName,
-    lastName: reservation.lastName,
-    fullName: `${reservation.firstName} ${reservation.lastName}`.trim(),
+    firstName,
+    lastName: lastNameParts.join(" "),
+    fullName: reservation.fullName,
     date: reservation.date,
     time: reservation.time,
-    guests: reservation.guests,
+    guests: String(reservation.guests),
     phone: reservation.phone,
-    email: reservation.email,
-    occasion: reservation.occasion ?? "-",
-    notes: reservation.notes ?? "-",
+    email: reservation.email ?? "",
+    occasion: "-",
+    notes: reservation.otherInfo || "-",
     status: reservation.status,
     locale,
   };

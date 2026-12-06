@@ -77,7 +77,7 @@ export default function AdminDialog({
   }, []);
 
   return (
-    <div className="admin-v2">
+    <div className="admin-ui">
       <button
         className="admin-dialog-backdrop"
         type="button"

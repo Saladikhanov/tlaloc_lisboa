@@ -90,7 +90,7 @@ no layout shift from images. After building, audit with `web-design-guidelines` 
 - **Hero photo:** the five existing photos work; a dedicated hero shot is optional.
 
 ## Admin back office
-Calm, dense work tool on its own tokens in `src/app/admin/admin.css` (scope `.admin-v2`); the
+Calm, dense work tool on its own tokens in `src/app/admin/admin.css` (scope `.admin-ui`); the
 contract is `specs/002-admin-redesign/contracts/admin-ui-contract.md`.
 - **Themes:** light, dark or system (switch in the bar and the phone More sheet). The choice is
   stored in the browser and applied before first paint as `data-admin-theme` on `<html>`; the
@@ -129,7 +129,7 @@ public site, adapted to what mail clients can do. Source: `src/lib/email-templat
   best-effort: a failure is logged as `[email] failed: ...` and never fails the booking.
 
 ## Confirmation page (feature 005)
-Staff reach `/{locale}/confirm/{v1|v2}/{token}` from the Confirm button in the alert email and the
+Staff reach `/{locale}/confirm/{token}` from the Confirm button in the alert email and the
 Telegram message. Opening it never changes the booking; the button on the page does.
 - **Review:** quiet page, no cards: heading, one line ("Nothing changes until you press the button"), a
   details list with hairline rows under a 2px teal rule, and a chile Confirm button (full width on phones).

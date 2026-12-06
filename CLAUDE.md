@@ -1,6 +1,6 @@
 # Tláloc
 
-Restaurant platform: landing site, QR menu, reservations (v1 + v2), admin back office.
+Restaurant platform: landing site, QR menu, reservations, admin back office.
 Next.js 16 App Router · React 19 · TypeScript · Prisma 7/PostgreSQL · next-intl (en, pt).
 
 ## Commands

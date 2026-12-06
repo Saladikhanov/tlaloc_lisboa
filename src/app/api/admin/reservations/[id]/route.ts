@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { isAdminRequestAuthenticated } from "@/lib/admin-request";
-import { deleteReservation, markReservationAsRead } from "@/lib/reservation-store";
+import {
+  archiveReservation,
+  markReservationAsRead,
+} from "@/lib/reservation-store";
 
 export async function PATCH(
   _request: Request,
@@ -16,7 +19,10 @@ export async function PATCH(
     const data = await markReservationAsRead(id);
     return NextResponse.json({ data });
   } catch {
-    return NextResponse.json({ error: "Could not mark reservation as read." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Could not mark reservation as read." },
+      { status: 400 },
+    );
   }
 }
 
@@ -31,9 +37,9 @@ export async function DELETE(
   const { id } = await params;
 
   try {
-    await deleteReservation(id);
+    await archiveReservation(id);
     return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ error: "Could not delete reservation." }, { status: 400 });
+    return NextResponse.json({ error: "Could not archive reservation." }, { status: 400 });
   }
 }

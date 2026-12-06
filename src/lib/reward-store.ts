@@ -1,7 +1,6 @@
 import type {
   Prisma,
   Reservation,
-  ReservationV2,
   RewardCode,
   RewardProgramSettings,
 } from "@prisma/client";
@@ -31,7 +30,6 @@ const DEFAULT_SETTINGS = {
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 type RewardReservationIdentity = {
-  version: "v1" | "v2";
   id: string;
   locale: Locale;
   status: ReservationLifecycleStatus;
@@ -85,9 +83,7 @@ const toRewardCodeRecord = (row: RewardCode): RewardCodeRecord => ({
   messagePt: row.messagePt ?? undefined,
   generatedAfterConfirmedCount: row.generatedAfterConfirmedCount,
   originReservationId: row.originReservationId ?? undefined,
-  originReservationVersion: row.originReservationVersion as "v1" | "v2" | undefined,
   usedByReservationId: row.usedByReservationId ?? undefined,
-  usedByReservationVersion: row.usedByReservationVersion as "v1" | "v2" | undefined,
   usedAt: row.usedAt?.toISOString(),
   cancelledAt: row.cancelledAt?.toISOString(),
   createdAt: row.createdAt.toISOString(),
@@ -111,18 +107,7 @@ const getRewardCodeIdentityMatch = (
   return row.phoneKey === phoneKey || row.emailKey === emailKey;
 };
 
-const toReservationIdentityFromV1 = (reservation: Reservation): RewardReservationIdentity => ({
-  version: "v1",
-  id: reservation.id,
-  locale: reservation.locale,
-  status: reservation.status as ReservationLifecycleStatus,
-  phone: reservation.phone,
-  email: reservation.email,
-  guestName: `${reservation.firstName} ${reservation.lastName}`.trim(),
-});
-
-const toReservationIdentityFromV2 = (reservation: ReservationV2): RewardReservationIdentity => ({
-  version: "v2",
+const toReservationIdentity = (reservation: Reservation): RewardReservationIdentity => ({
   id: reservation.id,
   locale: reservation.locale,
   status: reservation.status as ReservationLifecycleStatus,
@@ -132,13 +117,8 @@ const toReservationIdentityFromV2 = (reservation: ReservationV2): RewardReservat
 });
 
 const listAllReservationIdentities = async (): Promise<RewardReservationIdentity[]> => {
-  const db = getPrisma();
-  const [v1, v2] = await Promise.all([
-    db.reservation.findMany(),
-    db.reservationV2.findMany({ where: { archivedAt: null } }),
-  ]);
-
-  return [...v1.map(toReservationIdentityFromV1), ...v2.map(toReservationIdentityFromV2)];
+  const reservations = await getPrisma().reservation.findMany({ where: { archivedAt: null } });
+  return reservations.map(toReservationIdentity);
 };
 
 const getClusterIdentities = (
@@ -171,12 +151,11 @@ const getClusterIdentities = (
         continue;
       }
 
-      const compositeId = `${reservation.version}:${reservation.id}`;
-      if (matchedReservationIds.has(compositeId)) {
+      if (matchedReservationIds.has(reservation.id)) {
         continue;
       }
 
-      matchedReservationIds.add(compositeId);
+      matchedReservationIds.add(reservation.id);
       if (reservationPhoneKey && !queuePhone.has(reservationPhoneKey)) {
         queuePhone.add(reservationPhoneKey);
         changed = true;
@@ -192,7 +171,7 @@ const getClusterIdentities = (
     phoneKeys: [...queuePhone],
     emailKeys: [...queueEmail],
     reservations: reservations.filter((reservation) =>
-      matchedReservationIds.has(`${reservation.version}:${reservation.id}`),
+      matchedReservationIds.has(reservation.id),
     ),
   };
 };
@@ -317,27 +296,17 @@ const cancelAllActiveRewardCodes = async (): Promise<void> => {
 };
 
 const findReservationIdentity = async (
-  version: "v1" | "v2",
   reservationId: string,
 ): Promise<RewardReservationIdentity | null> => {
-  const db = getPrisma();
-  if (version === "v1") {
-    const reservation = await db.reservation.findUnique({ where: { id: reservationId } });
-    return reservation ? toReservationIdentityFromV1(reservation) : null;
-  }
-
-  const reservation = await db.reservationV2.findUnique({ where: { id: reservationId } });
-  return reservation ? toReservationIdentityFromV2(reservation) : null;
+  const reservation = await getPrisma().reservation.findUnique({ where: { id: reservationId } });
+  return reservation ? toReservationIdentity(reservation) : null;
 };
 
-export const syncRewardCodesForReservation = async (
-  version: "v1" | "v2",
-  reservationId: string,
-): Promise<void> => {
+export const syncRewardCodesForReservation = async (reservationId: string): Promise<void> => {
   const db = getPrisma();
   const [settings, triggerReservation, allReservations] = await Promise.all([
     getRewardProgramSettings(),
-    findReservationIdentity(version, reservationId),
+    findReservationIdentity(reservationId),
     listAllReservationIdentities(),
   ]);
 
@@ -402,7 +371,6 @@ export const syncRewardCodesForReservation = async (
         messagePt: buildRewardMessage(settings.messagePt, settings.rewardLabel, code),
         generatedAfterConfirmedCount: confirmedCount,
         originReservationId: reservationId,
-        originReservationVersion: version,
       },
     });
   });
@@ -430,7 +398,7 @@ export const syncRewardCodesForAllGuests = async (): Promise<void> => {
       continue;
     }
     processedKeys.add(signature);
-    await syncRewardCodesForReservation(reservation.version, reservation.id);
+    await syncRewardCodesForReservation(reservation.id);
   }
 };
 
@@ -478,7 +446,6 @@ export const validateRewardCode = async (payload: {
 export const redeemRewardCode = async (payload: {
   code: string;
   reservationId?: string;
-  reservationVersion?: "v1" | "v2";
   phone?: string;
   email?: string;
 }): Promise<RewardCodeValidationResult> => {
@@ -498,7 +465,6 @@ export const redeemRewardCode = async (payload: {
       status: "used",
       usedAt: new Date(),
       usedByReservationId: payload.reservationId ?? null,
-      usedByReservationVersion: payload.reservationVersion ?? null,
     },
   });
 

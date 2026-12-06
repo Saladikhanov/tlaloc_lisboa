@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   listAvailableReservationSlots,
   listAvailableReservationSlotsForMonth,
-} from "@/lib/reservation-request-availability";
+} from "@/lib/reservation-availability";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

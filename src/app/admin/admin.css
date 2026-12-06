@@ -70,22 +70,22 @@ html[data-admin-theme="dark"] {
 }
 
 /* No double-tap zoom delay on controls */
-.admin-v2 :where(a, button, input, select, textarea, summary, label),
+.admin-ui :where(a, button, input, select, textarea, summary, label),
 .admin-shell :where(a, button) {
   touch-action: manipulation;
 }
 
 /* Focus ring for the new admin components */
-.admin-v2 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+.admin-ui :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--a-accent);
   outline-offset: 2px;
 }
 
 /* ------------------------------------------------------------------------------------------
- * Base look for migrated (v2) screens. The legacy variable names are re-pointed at the admin
+ * Base look for admin screens. The legacy variable names are re-pointed at the admin
  * tokens so shared rules written with them pick up the right theme.
  * ---------------------------------------------------------------------------------------- */
-.admin-v2 {
+.admin-ui {
   --text: var(--a-text);
   --muted: var(--a-muted);
   --line: var(--a-line);
@@ -98,19 +98,19 @@ html[data-admin-theme="dark"] {
   font-family: var(--font-body);
 }
 
-.admin-v2 :is(h1, h2, h3, h4) {
+.admin-ui :is(h1, h2, h3, h4) {
   font-family: var(--font-display);
   color: var(--a-text);
   letter-spacing: -0.01em;
 }
 
-.admin-v2 label {
+.admin-ui label {
   color: var(--a-text);
   font-size: 0.9rem;
   font-weight: 600;
 }
 
-.admin-v2 :is(input, select, textarea) {
+.admin-ui :is(input, select, textarea) {
   min-height: 44px;
   border: 1px solid var(--a-muted);
   border-radius: var(--a-radius);
@@ -118,12 +118,12 @@ html[data-admin-theme="dark"] {
   color: var(--a-text);
 }
 
-.admin-v2 :is(input, select, textarea):focus-visible {
+.admin-ui :is(input, select, textarea):focus-visible {
   outline: 3px solid var(--a-accent);
   outline-offset: 1px;
 }
 
-.admin-v2 .btn {
+.admin-ui .btn {
   min-height: 44px;
   padding: 0.55rem 1rem;
   border-radius: var(--a-radius);
@@ -131,34 +131,34 @@ html[data-admin-theme="dark"] {
   font-weight: 700;
 }
 
-.admin-v2 .btn-primary {
+.admin-ui .btn-primary {
   background: var(--a-accent);
   border-color: var(--a-accent);
   color: var(--a-on-accent);
 }
 
-.admin-v2 .btn-primary:hover {
+.admin-ui .btn-primary:hover {
   filter: brightness(0.92);
 }
 
 /* Red is reserved for destructive confirmations and the "now" marker */
-.admin-v2 .btn-danger {
+.admin-ui .btn-danger {
   background: var(--a-danger);
   border-color: var(--a-danger);
   color: var(--a-on-danger);
 }
 
-.admin-v2 .btn-danger:hover {
+.admin-ui .btn-danger:hover {
   filter: brightness(0.92);
 }
 
-.admin-v2 .btn-secondary {
+.admin-ui .btn-secondary {
   background: var(--a-surface);
   border: 1px solid var(--a-line);
   color: var(--a-text);
 }
 
-.admin-v2 .btn-secondary:hover {
+.admin-ui .btn-secondary:hover {
   background: var(--a-surface-2);
   color: var(--a-text);
 }
@@ -1725,7 +1725,7 @@ html[data-admin-theme="dark"] {
 /* ------------------------------------------------------------------------------------------
  * Remaining tabs (metrics, rewards, menu, hours, settings): the existing markup, on admin tokens
  * ---------------------------------------------------------------------------------------- */
-.admin-v2 .card {
+.admin-ui .card {
   padding: 1rem;
   border: 1px solid var(--a-line);
   border-radius: var(--a-radius);
@@ -1733,59 +1733,59 @@ html[data-admin-theme="dark"] {
   color: var(--a-text);
 }
 
-.admin-v2 .card h3 {
+.admin-ui .card h3 {
   margin: 0 0 0.45rem;
   font-size: 1.15rem;
 }
 
-.admin-v2 .card h4 {
+.admin-ui .card h4 {
   margin: 0 0 0.3rem;
   font-size: 1rem;
 }
 
-.admin-v2 .card p {
+.admin-ui .card p {
   color: var(--a-muted);
   font-size: 0.95rem;
   line-height: 1.5;
 }
 
-.admin-v2 .footer-note {
+.admin-ui .footer-note {
   margin-top: 0.4rem;
   color: var(--a-muted);
   font-size: 0.88rem;
 }
 
-.admin-v2 .form-grid {
+.admin-ui .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 0.85rem;
 }
 
-.admin-v2 .form-grid > div {
+.admin-ui .form-grid > div {
   min-width: 0;
 }
 
-.admin-v2 label {
+.admin-ui label {
   display: block;
   margin-bottom: 0.35rem;
 }
 
 /* Labels that are layout containers keep their own layout */
-.admin-v2 label.admin-switch {
+.admin-ui label.admin-switch {
   display: inline-flex;
   margin-bottom: 0;
 }
 
-.admin-v2 :is(input, select, textarea)::placeholder {
+.admin-ui :is(input, select, textarea)::placeholder {
   color: var(--a-muted);
   opacity: 1;
 }
 
-.admin-v2 :is(input, select, textarea):disabled {
+.admin-ui :is(input, select, textarea):disabled {
   opacity: 0.6;
 }
 
-.admin-v2 .pill {
+.admin-ui .pill {
   padding: 0.1rem 0.6rem;
   border: 0;
   border-radius: 999px;
@@ -1796,13 +1796,13 @@ html[data-admin-theme="dark"] {
   font-weight: 700;
 }
 
-.admin-v2 .btn:disabled {
+.admin-ui .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
 /* Switch */
-.admin-v2 .ios-switch-field {
+.admin-ui .ios-switch-field {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -1814,7 +1814,7 @@ html[data-admin-theme="dark"] {
   user-select: none;
 }
 
-.admin-v2 .ios-switch-input {
+.admin-ui .ios-switch-input {
   position: absolute;
   opacity: 0;
   width: 1px;
@@ -1822,7 +1822,7 @@ html[data-admin-theme="dark"] {
   pointer-events: none;
 }
 
-.admin-v2 .ios-switch {
+.admin-ui .ios-switch {
   position: relative;
   flex-shrink: 0;
   box-sizing: border-box;
@@ -1835,7 +1835,7 @@ html[data-admin-theme="dark"] {
   transition: background-color 0.2s ease;
 }
 
-.admin-v2 .ios-switch::after {
+.admin-ui .ios-switch::after {
   content: "";
   position: absolute;
   top: 4px;
@@ -1847,40 +1847,40 @@ html[data-admin-theme="dark"] {
   transition: transform 0.2s ease, background-color 0.2s ease;
 }
 
-.admin-v2 .ios-switch-input:checked + .ios-switch {
+.admin-ui .ios-switch-input:checked + .ios-switch {
   background: var(--a-accent);
   box-shadow: none;
 }
 
-.admin-v2 .ios-switch-input:checked + .ios-switch::after {
+.admin-ui .ios-switch-input:checked + .ios-switch::after {
   background: var(--a-on-accent);
   transform: translateX(20px);
 }
 
-.admin-v2 .ios-switch-input:focus-visible + .ios-switch {
+.admin-ui .ios-switch-input:focus-visible + .ios-switch {
   outline: 3px solid var(--a-accent);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .admin-v2 .ios-switch,
-  .admin-v2 .ios-switch::after {
+  .admin-ui .ios-switch,
+  .admin-ui .ios-switch::after {
     transition: none;
   }
 }
 
 /* Metrics and charts: numbers always sit next to the bars, and series differ by pattern */
-.admin-v2 .admin-metrics-grid {
+.admin-ui .admin-metrics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 0.75rem;
 }
 
-.admin-v2 .admin-metric-card {
+.admin-ui .admin-metric-card {
   padding: 0.9rem;
 }
 
-.admin-v2 .admin-metric-label {
+.admin-ui .admin-metric-label {
   color: var(--a-muted);
   font-size: 0.8rem;
   font-weight: 700;
@@ -1888,7 +1888,7 @@ html[data-admin-theme="dark"] {
   text-transform: uppercase;
 }
 
-.admin-v2 .admin-metric-value {
+.admin-ui .admin-metric-value {
   display: block;
   margin-top: 0.35rem;
   color: var(--a-text);
@@ -1897,45 +1897,45 @@ html[data-admin-theme="dark"] {
   line-height: 1;
 }
 
-.admin-v2 .admin-metric-note {
+.admin-ui .admin-metric-note {
   margin-top: 0.35rem;
   line-height: 1.35;
 }
 
-.admin-v2 .admin-dashboard-grid {
+.admin-ui .admin-dashboard-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 0.9rem;
 }
 
-.admin-v2 .admin-chart-card,
-.admin-v2 .admin-reward-program-card,
-.admin-v2 .admin-realtime-settings-card {
+.admin-ui .admin-chart-card,
+.admin-ui .admin-reward-program-card,
+.admin-ui .admin-realtime-settings-card {
   display: grid;
   align-content: start;
   gap: 0.8rem;
 }
 
-.admin-v2 .admin-chart-head {
+.admin-ui .admin-chart-head {
   display: grid;
   gap: 0.2rem;
 }
 
-.admin-v2 .admin-chart-subtitle {
+.admin-ui .admin-chart-subtitle {
   margin-top: 0;
 }
 
-.admin-v2 .admin-chart-list {
+.admin-ui .admin-chart-list {
   display: grid;
   gap: 0.65rem;
 }
 
-.admin-v2 .admin-chart-row {
+.admin-ui .admin-chart-row {
   display: grid;
   gap: 0.3rem;
 }
 
-.admin-v2 .admin-chart-meta {
+.admin-ui .admin-chart-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1943,7 +1943,7 @@ html[data-admin-theme="dark"] {
   font-size: 0.92rem;
 }
 
-.admin-v2 .admin-chart-track {
+.admin-ui .admin-chart-track {
   width: 100%;
   height: 12px;
   border-radius: 999px;
@@ -1952,13 +1952,13 @@ html[data-admin-theme="dark"] {
   box-shadow: inset 0 0 0 1px var(--a-line);
 }
 
-.admin-v2 .admin-chart-fill {
+.admin-ui .admin-chart-fill {
   height: 100%;
   border-radius: 999px;
   background: var(--a-accent);
 }
 
-.admin-v2 .admin-chart-fill-secondary {
+.admin-ui .admin-chart-fill-secondary {
   background: repeating-linear-gradient(
     45deg,
     var(--a-accent) 0 5px,
@@ -1966,50 +1966,50 @@ html[data-admin-theme="dark"] {
   );
 }
 
-.admin-v2 .admin-chart-note {
+.admin-ui .admin-chart-note {
   color: var(--a-muted);
   font-size: 0.82rem;
 }
 
 /* Rewards */
-.admin-v2 .admin-reward-codes-grid {
+.admin-ui .admin-reward-codes-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 0.8rem;
 }
 
-.admin-v2 .admin-reward-code-row {
+.admin-ui .admin-reward-code-row {
   display: grid;
   gap: 0.2rem;
   padding: 0.6rem 0;
   border-top: 1px solid var(--a-line);
 }
 
-.admin-v2 .admin-reward-actions {
+.admin-ui .admin-reward-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.45rem;
   margin-top: 0.45rem;
 }
 
-.admin-v2 .admin-reward-actions > :first-child {
+.admin-ui .admin-reward-actions > :first-child {
   grid-column: 1 / -1;
 }
 
 /* Settings */
-.admin-v2 .admin-realtime-settings-row {
+.admin-ui .admin-realtime-settings-row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 1rem;
 }
 
-.admin-v2 .admin-choice-group {
+.admin-ui .admin-choice-group {
   margin-top: 0.4rem;
 }
 
 /* Rewards card inside the program tab */
-.admin-v2 .admin-reward-card {
+.admin-ui .admin-reward-card {
   display: grid;
   gap: 0.35rem;
   margin-top: 0.55rem;
@@ -2017,7 +2017,7 @@ html[data-admin-theme="dark"] {
   background: var(--a-surface-2);
 }
 
-.admin-v2 .admin-reward-head {
+.admin-ui .admin-reward-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2070,49 +2070,49 @@ html:has(.admin-app) {
 }
 
 /* Notification center (feature 007) */
-.admin-v2 .admin-nc {
+.admin-ui .admin-nc {
   display: grid;
   gap: 1rem;
   max-width: 46rem;
 }
-.admin-v2 .admin-nc-head h2 {
+.admin-ui .admin-nc-head h2 {
   margin: 0 0 0.25rem;
 }
-.admin-v2 .admin-nc-card {
+.admin-ui .admin-nc-card {
   display: grid;
   gap: 0.75rem;
 }
-.admin-v2 .admin-nc-card h3,
-.admin-v2 .admin-nc-card h4 {
+.admin-ui .admin-nc-card h3,
+.admin-ui .admin-nc-card h4 {
   margin: 0;
 }
-.admin-v2 .admin-nc-row {
+.admin-ui .admin-nc-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
 }
-.admin-v2 .admin-nc-note {
+.admin-ui .admin-nc-note {
   margin: 0;
   color: var(--a-muted);
   font-size: 0.9rem;
 }
-.admin-v2 .admin-nc-status {
+.admin-ui .admin-nc-status {
   margin: 0.15rem 0 0;
   font-size: 0.9rem;
   font-weight: 600;
 }
-.admin-v2 .admin-nc-status[data-state="ready"]::before {
+.admin-ui .admin-nc-status[data-state="ready"]::before {
   content: "✓ ";
 }
-.admin-v2 .admin-nc-status[data-state="warn"]::before {
+.admin-ui .admin-nc-status[data-state="warn"]::before {
   content: "! ";
 }
-.admin-v2 .admin-nc-status[data-state="off"] {
+.admin-ui .admin-nc-status[data-state="off"] {
   color: var(--a-muted);
 }
-.admin-v2 .admin-nc-warning {
+.admin-ui .admin-nc-warning {
   margin: 0;
   padding: 0.6rem 0.8rem;
   border-radius: 2px;
@@ -2120,30 +2120,30 @@ html:has(.admin-app) {
   color: var(--a-warn-fg);
   font-size: 0.9rem;
 }
-.admin-v2 .admin-nc-error {
+.admin-ui .admin-nc-error {
   margin: 0.35rem 0 0;
   color: var(--a-danger);
   font-size: 0.9rem;
   font-weight: 600;
 }
-.admin-v2 .admin-nc-actions {
+.admin-ui .admin-nc-actions {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
-.admin-v2 .admin-nc-result {
+.admin-ui .admin-nc-result {
   margin: 0;
   font-size: 0.9rem;
 }
-.admin-v2 .admin-nc-list {
+.admin-ui .admin-nc-list {
   list-style: none;
   margin: 0.5rem 0;
   padding: 0;
   display: grid;
   gap: 0.4rem;
 }
-.admin-v2 .admin-nc-list li {
+.admin-ui .admin-nc-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2153,30 +2153,30 @@ html:has(.admin-app) {
   border-radius: 2px;
   overflow-wrap: anywhere;
 }
-.admin-v2 .admin-nc-add label {
+.admin-ui .admin-nc-add label {
   display: block;
   margin: 0.5rem 0 0.25rem;
   font-size: 0.9rem;
 }
-.admin-v2 .admin-nc-add-row {
+.admin-ui .admin-nc-add-row {
   display: flex;
   gap: 0.5rem;
 }
-.admin-v2 .admin-nc-add-row input {
+.admin-ui .admin-nc-add-row input {
   flex: 1;
   min-width: 0;
 }
-.admin-v2 .admin-nc-options {
+.admin-ui .admin-nc-options {
   display: grid;
   gap: 0.6rem;
 }
-.admin-v2 .admin-nc-device {
+.admin-ui .admin-nc-device {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
-.admin-v2 .admin-nc .ios-switch-input:disabled + .ios-switch,
-.admin-v2 .admin-nc .ios-switch-input:disabled ~ span {
+.admin-ui .admin-nc .ios-switch-input:disabled + .ios-switch,
+.admin-ui .admin-nc .ios-switch-input:disabled ~ span {
   opacity: 0.5;
 }

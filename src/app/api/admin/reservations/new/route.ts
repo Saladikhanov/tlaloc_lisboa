@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminRequestAuthenticated } from "@/lib/admin-request";
-import { listNewReservationSummaries } from "@/lib/reservation-v2-store";
+import { listNewReservationSummaries } from "@/lib/reservation-store";
 
 export const dynamic = "force-dynamic";
 

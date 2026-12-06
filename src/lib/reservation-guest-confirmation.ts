@@ -4,7 +4,7 @@ import { sendGuestConfirmedEmail } from "@/lib/notifications";
 import {
   claimGuestConfirmationEmail,
   releaseGuestConfirmationEmail,
-} from "@/lib/reservation-v2-store";
+} from "@/lib/reservation-store";
 
 export const notifyGuestConfirmed = async (id: string): Promise<void> => {
   try {

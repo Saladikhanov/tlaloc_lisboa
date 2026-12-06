@@ -13,7 +13,6 @@ import type { AdminEvent } from "@/lib/admin-events";
 import type {
   ReservationLifecycleStatus,
   ReservationRecord,
-  ReservationV2Record,
   RewardCodeRecord,
   RewardProgramSettingsRecord,
   RewardType,
@@ -62,7 +61,6 @@ type AdminReservationClosure = {
 
 type AdminReservationRecord = {
   id: string;
-  version: "v1" | "v2";
   locale: "en" | "pt";
   firstName: string;
   lastName: string;
@@ -71,7 +69,6 @@ type AdminReservationRecord = {
   date: string;
   time: string;
   guests: string;
-  occasion?: string;
   notes?: string;
   isRead: boolean;
   status: ReservationLifecycleStatus;
@@ -313,19 +310,11 @@ const formatEuropeanDate = (isoDate: string): string => {
   return `${String(parsed.day).padStart(2, "0")}/${String(parsed.month).padStart(2, "0")}/${parsed.year}`;
 };
 
-const toAdminReservationRecord = (reservation: ReservationRecord): AdminReservationRecord => ({
-  ...reservation,
-  version: "v1",
-});
-
-const toAdminReservationV2Record = (
-  reservation: ReservationV2Record,
-): AdminReservationRecord => {
+const toAdminReservationRecord = (reservation: ReservationRecord): AdminReservationRecord => {
   const [firstName, ...rest] = reservation.fullName.trim().split(/\s+/);
 
   return {
     id: reservation.id,
-    version: "v2",
     locale: reservation.locale,
     firstName: firstName || reservation.fullName,
     lastName: rest.join(" "),
@@ -334,7 +323,6 @@ const toAdminReservationV2Record = (
     date: reservation.date,
     time: reservation.time,
     guests: reservation.guests,
-    occasion: undefined,
     notes: reservation.otherInfo ?? undefined,
     isRead: reservation.isRead,
     status: reservation.status,
@@ -446,7 +434,7 @@ const renderTemplate = (value: string, reservation: AdminReservationRecord): str
     guests: reservation.guests,
     phone: reservation.phone,
     email: reservation.email,
-    occasion: reservation.occasion ?? "-",
+    occasion: "-",
     notes: reservation.notes ?? "-",
     status: reservation.status,
     locale: reservation.locale,
@@ -1129,7 +1117,6 @@ export default function AdminBackOffice() {
     try {
       const [
         reservationResponse,
-        reservationV2Response,
         menuResponse,
         workingHoursResponse,
         reservationClosuresResponse,
@@ -1138,8 +1125,7 @@ export default function AdminBackOffice() {
         rewardCodesResponse,
         businessContactResponse,
       ] = await Promise.all([
-        fetch("/api/reservations", { cache: "no-store" }),
-        fetch("/api/reservations-v2", { cache: "no-store" }),
+        fetch("/api/admin/reservations", { cache: "no-store" }),
         fetch("/api/admin/menu", { cache: "no-store" }),
         fetch("/api/admin/working-hours", { cache: "no-store" }),
         fetch("/api/admin/reservation-closures", { cache: "no-store" }),
@@ -1150,9 +1136,6 @@ export default function AdminBackOffice() {
       ]);
 
       const reservationJson = (await reservationResponse.json()) as { data?: ReservationRecord[] };
-      const reservationV2Json = (await reservationV2Response.json()) as {
-        data?: ReservationV2Record[];
-      };
       const menuJson = (await menuResponse.json()) as { data?: AdminMenuSection[] };
       const workingHoursJson = (await workingHoursResponse.json()) as {
         data?: AdminWorkingHours[];
@@ -1173,10 +1156,7 @@ export default function AdminBackOffice() {
         data?: AdminBusinessContact;
       };
 
-      const loadedReservations = [
-        ...(reservationJson.data ?? []).map(toAdminReservationRecord),
-        ...(reservationV2Json.data ?? []).map(toAdminReservationV2Record),
-      ];
+      const loadedReservations = (reservationJson.data ?? []).map(toAdminReservationRecord);
       const knownIds = knownReservationIdsRef.current ?? new Set<string>();
       loadedReservations.forEach((reservation) => knownIds.add(reservation.id));
       knownReservationIdsRef.current = knownIds;
@@ -1470,7 +1450,6 @@ export default function AdminBackOffice() {
         {
           type: "reservation_created",
           reservationId: "test",
-          reservationVersion: "v2",
           guestName: "Notification test",
           date: getLisbonTodayIso(),
           time: getLisbonCurrentTimeLabel(),
@@ -1503,7 +1482,6 @@ export default function AdminBackOffice() {
         const json = (await response.json()) as {
           data?: {
             id: string;
-            version: "v1" | "v2";
             guestName: string;
             date: string;
             time: string;
@@ -1525,7 +1503,6 @@ export default function AdminBackOffice() {
           announceNewReservation({
             type: "reservation_created",
             reservationId: item.id,
-            reservationVersion: item.version,
             guestName: item.guestName,
             date: item.date,
             time: item.time,
@@ -1600,11 +1577,7 @@ export default function AdminBackOffice() {
     }
 
     await runAction(`reservation-${id}-${status}`, async () => {
-      const route =
-        current?.version === "v2"
-          ? `/api/admin/reservations-v2/${id}/status`
-          : `/api/admin/reservations/${id}/status`;
-      const response = await fetch(route, {
+      const response = await fetch(`/api/admin/reservations/${id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
@@ -1810,7 +1783,7 @@ export default function AdminBackOffice() {
     }
 
     await runAction("create-manual-calendar-reservation", async () => {
-      const response = await fetch("/api/admin/reservations-v2", {
+      const response = await fetch("/api/admin/reservations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -2029,12 +2002,7 @@ export default function AdminBackOffice() {
 
   async function markReservationRead(id: string) {
     await runAction(`read-reservation-${id}`, async () => {
-      const current = reservations.find((reservation) => reservation.id === id);
-      const route =
-        current?.version === "v2"
-          ? `/api/admin/reservations-v2/${id}`
-          : `/api/admin/reservations/${id}`;
-      const response = await fetch(route, {
+      const response = await fetch(`/api/admin/reservations/${id}`, {
         method: "PATCH",
       });
 
@@ -2081,21 +2049,12 @@ export default function AdminBackOffice() {
 
     const reservationId = deleteReservationModal.id;
     await runAction(`delete-reservation-${reservationId}`, async () => {
-      const current = reservations.find((reservation) => reservation.id === reservationId);
-      const route =
-        current?.version === "v2"
-          ? `/api/admin/reservations-v2/${reservationId}`
-          : `/api/admin/reservations/${reservationId}`;
-      const response = await fetch(route, {
+      const response = await fetch(`/api/admin/reservations/${reservationId}`, {
         method: "DELETE",
       });
 
       if (!response.ok) {
-        setStatusMessage(
-          current?.version === "v2"
-            ? "Could not archive reservation."
-            : "Could not delete reservation.",
-        );
+        setStatusMessage("Could not archive reservation.");
         return;
       }
 
@@ -2170,7 +2129,7 @@ export default function AdminBackOffice() {
         ) : null}
       </AnimatePresence>
 
-      <div className="admin-v2">
+      <div className="admin-ui">
       {activeTab === "reservations" ? (
         <AdminReservationList
           reservations={activeReservations}
