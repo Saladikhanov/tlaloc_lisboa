@@ -104,6 +104,11 @@
 
 - [X] T040 [US2] Base fee split bar (FR-029): add six categorical chart colours and a neutral "Other" as `--a-viz-1..6` / `--a-viz-other` in both theme blocks of `src/app/admin/admin.css` (palette validated with the dataviz validator on both admin surfaces); in `src/components/admin-message-usage.tsx` draw a thin segmented bar (8px, rounded ends, 2px surface gaps, `role="img"` with an aria-label listing every part, amount and share) above the "What the base fee covers" list and a swatch on each list row; fold parts beyond the sixth into "Other". Verify in both themes and on a phone-width screen.
 
+- [X] T041 [US2] Monthly summary and print (FR-030): add `MessagePricing.documentIssuer` String? (up to 80 characters) and `documentFooter` String? (up to 200 characters) in `prisma/schema.prisma` and a ninth additive migration `prisma/migrations/<timestamp>_summary_document_text/migration.sql` (apply locally with explicit env, `prisma generate`, empty `migrate diff`). In `src/lib/message-usage-store.ts` read, validate (trim, empty to null, length limits) and return both in the pricing view (omitted in the save input = unchanged); pass them through the pricing route.
+- [X] T042 [US2] In `src/components/admin-message-usage.tsx` rename the card to "Monthly summary", add a "Print or save as PDF" button (`window.print()`), a print-only header (issuer, title, period, printed date) and footer, and developer-only "Name on the printout" and "Footer note" fields in the Pricing card. In `src/app/admin/admin.css` add the print stylesheet: only the card prints, white page, dark ink, chart colours kept, controls hidden. Verify per [quickstart.md](quickstart.md) 21.
+
+- [X] T043 [US2] Clearer Pricing card (no requirement change): in `src/components/admin-message-usage.tsx` make each Pricing section a collapsed `details` whose summary shows the current value in one line (for example "EUR 1,500.00, EUR 50.08 a month, from 22 Oct 2026"), and replace the four period date inputs with a select of valid period starts for the billing day (plus "Not set") so an invalid date cannot be chosen; style in `src/app/admin/admin.css`. Verify the form still saves and validates as before.
+
 ---
 
 ## Phase 6: Polish and cross-cutting

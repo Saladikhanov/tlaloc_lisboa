@@ -21,6 +21,7 @@ html[data-admin-theme="light"] {
   --a-surface: #ffffff;
   --a-surface-2: #ecf0ef;
   --a-text: #0a2b36;
+  --a-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%230a2b36' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --a-muted: #4f6168;
   --a-line: rgba(10, 43, 54, 0.18);
   --a-accent: #0a2b36;
@@ -59,6 +60,7 @@ html[data-admin-theme="dark"] {
   --a-surface: #121d21;
   --a-surface-2: #1a282d;
   --a-text: #eaf1f1;
+  --a-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23eaf1f1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --a-muted: #9db0b5;
   --a-line: rgba(255, 255, 255, 0.14);
   --a-accent: #c9e265;
@@ -131,6 +133,21 @@ html[data-admin-theme="dark"] {
   border-radius: var(--a-radius);
   background: var(--a-surface);
   color: var(--a-text);
+}
+
+/* Dropdowns: our own arrow with room to the edge instead of the native one stuck to the border */
+:is(.admin-ui, .admin-dialog) select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  background-image: var(--a-select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 0.95rem center;
+  background-size: 0.9rem;
+  cursor: pointer;
+}
+:is(.admin-ui, .admin-dialog) select:not([multiple]):disabled {
+  cursor: not-allowed;
 }
 
 .admin-ui :is(input, select, textarea):focus-visible {
@@ -2348,6 +2365,129 @@ html:has(.admin-app) {
   margin-bottom: 0;
 }
 
+/* Pricing form groups (feature 009) */
+.admin-ui .admin-usage-group {
+  grid-column: 1 / -1;
+  margin: 0;
+  border: 1px solid var(--a-line);
+  border-radius: 2px;
+}
+.admin-ui .admin-usage-group > summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.7rem 0.85rem;
+  cursor: pointer;
+}
+.admin-ui .admin-usage-group[open] > summary {
+  border-bottom: 1px solid var(--a-line);
+}
+.admin-ui .admin-usage-group-value {
+  color: var(--a-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.admin-ui .admin-usage-group > :not(summary) {
+  margin-left: 0.85rem;
+  margin-right: 0.85rem;
+}
+.admin-ui .admin-usage-group > .admin-usage-note {
+  margin-top: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.admin-ui .admin-usage-group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 0.85rem;
+}
+.admin-ui .admin-usage-items-group > .admin-usage-items {
+  border: 0;
+  padding: 0.75rem 0 0.85rem;
+}
+
+/* Monthly summary and print (feature 009) */
+.admin-ui .admin-usage-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.admin-ui .admin-usage-card-head h3 {
+  margin: 0;
+}
+.admin-ui .admin-usage-print-only {
+  display: none;
+}
+
+@page {
+  margin: 18mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .admin-ui .admin-usage-printable,
+  .admin-ui .admin-usage-printable * {
+    visibility: visible !important;
+  }
+  .admin-ui .admin-usage-printable {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: #fff !important;
+  }
+  .admin-ui .admin-usage-printable *:not(.admin-usage-split-seg):not(.admin-usage-swatch) {
+    color: #111 !important;
+    background: transparent !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+  }
+  .admin-ui .admin-usage-printable :is(.admin-usage-note, .admin-usage-detail) {
+    color: #444 !important;
+  }
+  .admin-ui .admin-usage-printable .admin-usage-noprint {
+    display: none !important;
+  }
+  .admin-ui .admin-usage-printable .admin-usage-print-only {
+    display: block !important;
+  }
+  .admin-ui .admin-usage-print-issuer {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .admin-ui .admin-usage-print-date {
+    margin: 0 0 1rem;
+    font-size: 0.85rem;
+  }
+  .admin-ui .admin-usage-print-footer {
+    margin-top: 1.25rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #999;
+    font-size: 0.85rem;
+  }
+  .admin-ui .admin-usage-split-seg,
+  .admin-ui .admin-usage-swatch {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
 /* Base fee split bar (feature 009) */
 .admin-ui .admin-usage-split {
   display: flex;
@@ -2432,16 +2572,14 @@ html:has(.admin-app) {
 }
 .admin-ui .admin-usage-covers-line {
   display: grid;
-  grid-template-columns: 1fr 5rem 5.5rem;
+  grid-template-columns: 1fr 5rem;
   gap: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 .admin-ui .admin-usage-covers-line .admin-usage-amount {
   text-align: right;
 }
-.admin-ui .admin-usage-covers-line .admin-usage-unit {
-  color: var(--a-muted);
-}
+
 .admin-ui .admin-usage-items {
   grid-column: 1 / -1;
   display: grid;
@@ -2454,7 +2592,7 @@ html:has(.admin-app) {
 .admin-ui .admin-usage-items legend {
   padding: 0 0.35rem;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 .admin-ui .admin-usage-item {
   display: grid;
