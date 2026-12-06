@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   sendReservationV2Emails,
   sendReservationV2WhatsApp,
+  sendReservationV2Telegram,
 } from "@/lib/notifications";
 import { createReservationV2, listReservationsV2 } from "@/lib/reservation-v2-store";
 import { listAvailableReservationV2Slots } from "@/lib/reservation-v2-availability";
@@ -59,16 +60,17 @@ export async function POST(request: Request) {
 
   try {
     const reservation = await createReservationV2(payload as ReservationV2Payload);
-    const [emailStatus, whatsappStatus] = await Promise.all([
+    const [emailStatus, whatsappStatus, telegramStatus] = await Promise.all([
       sendReservationV2Emails(reservation),
       sendReservationV2WhatsApp(reservation),
+      sendReservationV2Telegram(reservation),
     ]);
 
     return NextResponse.json(
       {
         data: reservation,
         message: "Reservation created",
-        notifications: [emailStatus, whatsappStatus],
+        notifications: [emailStatus, whatsappStatus, telegramStatus],
       },
       { status: 201 },
     );

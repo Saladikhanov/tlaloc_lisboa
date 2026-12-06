@@ -67,3 +67,8 @@ export function createReservationConfirmUrl(reservationId: string): string {
   const token = createReservationConfirmToken(reservationId);
   return `${resolveAppBaseUrl()}/api/reservations/confirm?token=${encodeURIComponent(token)}`;
 }
+
+export function createReservationV2ConfirmUrl(reservationId: string): string {
+  const token = createReservationConfirmToken(reservationId);
+  return `${resolveAppBaseUrl()}/api/reservations-v2/confirm?token=${encodeURIComponent(token)}`;
+}

@@ -3,8 +3,10 @@ import { createReservation, listReservations } from "@/lib/reservation-store";
 import {
   sendReservationRequestEmails,
   sendReservationRequestWhatsApp,
+  sendReservationRequestTelegram,
   sendReservationEmails,
   sendReservationWhatsApp,
+  sendReservationTelegram,
 } from "@/lib/notifications";
 import type { ReservationPayload, ReservationRequestPayload } from "@/lib/types";
 import { isAdminRequestAuthenticated } from "@/lib/admin-request";
@@ -82,16 +84,17 @@ export async function POST(request: Request) {
 
     try {
       const reservation = await createReservationRequest(payload as ReservationRequestPayload);
-      const [emailStatus, whatsappStatus] = await Promise.all([
+      const [emailStatus, whatsappStatus, telegramStatus] = await Promise.all([
         sendReservationRequestEmails(reservation),
         sendReservationRequestWhatsApp(reservation),
+        sendReservationRequestTelegram(reservation),
       ]);
 
       return NextResponse.json(
         {
           data: reservation,
           message: "Reservation created",
-          notifications: [emailStatus, whatsappStatus],
+          notifications: [emailStatus, whatsappStatus, telegramStatus],
         },
         { status: 201 },
       );
@@ -153,16 +156,17 @@ export async function POST(request: Request) {
 
   try {
     const reservation = await createReservation(legacyPayload as ReservationPayload);
-    const [emailStatus, whatsappStatus] = await Promise.all([
+    const [emailStatus, whatsappStatus, telegramStatus] = await Promise.all([
       sendReservationEmails(reservation),
       sendReservationWhatsApp(reservation),
+      sendReservationTelegram(reservation),
     ]);
 
     return NextResponse.json(
       {
         data: reservation,
         message: "Reservation created",
-        notifications: [emailStatus, whatsappStatus],
+        notifications: [emailStatus, whatsappStatus, telegramStatus],
       },
       { status: 201 },
     );
