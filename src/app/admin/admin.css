@@ -2338,7 +2338,7 @@ html:has(.admin-app) {
   content: "✓ ";
 }
 .admin-ui .admin-usage-status[data-status="unpaid"]::before {
-  content: "! ";
+  content: "○ ";
 }
 .admin-ui .admin-usage-note-field {
   display: grid;
