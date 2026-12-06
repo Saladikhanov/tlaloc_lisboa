@@ -93,6 +93,27 @@ const euros = (amount: string) => `€${amount}`;
 const eurosBig = (amount: string) =>
   `€${Number(amount).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+// The base fee split for the segmented bar. Each non-zero part gets a colour slot (1 to 6) in list
+// order, so a colour follows the line it belongs to; parts beyond the sixth share one neutral
+// "Other" segment. The list under the bar is the legend and the table view.
+type SplitPart = { key: string; label: string; cents: number; slot: number };
+
+const splitParts = (breakdown: Summary["baseFeeBreakdown"]): SplitPart[] => {
+  const raw = [
+    ...breakdown.items.map((item, index) => ({
+      key: `item-${index}`,
+      label: item.label,
+      cents: Math.round(Number(item.monthly) * 100),
+    })),
+    ...(breakdown.remainder
+      ? [{ key: "remainder", label: breakdown.remainderLabel, cents: Math.round(Number(breakdown.remainder) * 100) }]
+      : []),
+  ];
+  return raw
+    .filter((part) => part.cents > 0)
+    .map((part, index) => ({ ...part, slot: index < 6 ? index + 1 : 0 }));
+};
+
 const priceText = (channel: ChannelSummary) => {
   if (channel.unitPrices.length === 0) {
     return "no messages";
@@ -320,6 +341,7 @@ export default function AdminMessageUsage() {
   }
 
   const isDeveloper = data.role === "developer";
+  const split = splitParts(data.baseFeeBreakdown);
   const isCurrent = data.periods[0]?.id === data.period.id;
   const noData = data.channels.every((channel) => channel.billable === 0 && channel.tests === 0);
 
@@ -395,11 +417,44 @@ export default function AdminMessageUsage() {
         </table>
         <details className="admin-usage-covers" open>
           <summary>What the base fee covers</summary>
+          {(() => {
+            const parts = split;
+            const total = parts.reduce((sum, part) => sum + part.cents, 0);
+            const otherCents = parts.filter((part) => part.slot === 0).reduce((sum, part) => sum + part.cents, 0);
+            const segments = [
+              ...parts.filter((part) => part.slot > 0),
+              ...(otherCents > 0 ? [{ key: "other", label: "Other", cents: otherCents, slot: 0 }] : []),
+            ];
+            const share = (cents: number) => `${Math.round((cents / total) * 100)}%`;
+            const text = segments
+              .map((part) => `${part.label} ${euros((part.cents / 100).toFixed(2))}, ${share(part.cents)}`)
+              .join("; ");
+            return total > 0 ? (
+              <div className="admin-usage-split" role="img" aria-label={`Base fee split per month: ${text}`}>
+                {segments.map((part) => (
+                  <span
+                    key={part.key}
+                    className="admin-usage-split-seg"
+                    data-slot={part.slot}
+                    style={{ flexGrow: part.cents }}
+                    title={`${part.label}: ${euros((part.cents / 100).toFixed(2))} (${share(part.cents)})`}
+                  />
+                ))}
+              </div>
+            ) : null;
+          })()}
           <ul>
-            {data.baseFeeBreakdown.items.map((item) => (
-              <li key={item.label}>
+            {data.baseFeeBreakdown.items.map((item, index) => (
+              <li key={`item-${index}`}>
                 <span className="admin-usage-covers-line">
-                  <strong>{item.label}</strong>
+                  <strong>
+                    <span
+                      className="admin-usage-swatch"
+                      data-slot={split.find((part) => part.key === `item-${index}`)?.slot ?? "none"}
+                      aria-hidden="true"
+                    />
+                    {item.label}
+                  </strong>
                   <span className="admin-usage-amount">{euros(item.monthly)}</span>
                   <span className="admin-usage-unit">per month</span>
                 </span>
@@ -412,7 +467,14 @@ export default function AdminMessageUsage() {
             {data.baseFeeBreakdown.remainder ? (
               <li>
                 <span className="admin-usage-covers-line">
-                  <strong>{data.baseFeeBreakdown.remainderLabel}</strong>
+                  <strong>
+                    <span
+                      className="admin-usage-swatch"
+                      data-slot={split.find((part) => part.key === "remainder")?.slot ?? "none"}
+                      aria-hidden="true"
+                    />
+                    {data.baseFeeBreakdown.remainderLabel}
+                  </strong>
                   <span className="admin-usage-amount">
                     {euros(data.baseFeeBreakdown.remainder)}
                   </span>
