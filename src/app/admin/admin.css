@@ -9,6 +9,14 @@
 
 html[data-admin-theme="light"] {
   color-scheme: light;
+  /* Chart colours (feature 009), validated on this surface */
+  --a-viz-1: #257de0;
+  --a-viz-2: #f47230;
+  --a-viz-3: #00b894;
+  --a-viz-4: #f2a600;
+  --a-viz-5: #ee7fac;
+  --a-viz-6: #008a17;
+  --a-viz-other: #9aa7a7;
   --a-bg: #f4f6f5;
   --a-surface: #ffffff;
   --a-surface-2: #ecf0ef;
@@ -40,6 +48,13 @@ html[data-admin-theme="light"] {
 
 html[data-admin-theme="dark"] {
   color-scheme: dark;
+  --a-viz-1: #338ced;
+  --a-viz-2: #e76624;
+  --a-viz-3: #00a888;
+  --a-viz-4: #d28e05;
+  --a-viz-5: #e24d8b;
+  --a-viz-6: #0aac23;
+  --a-viz-other: #5b6b6e;
   --a-bg: #0b1417;
   --a-surface: #121d21;
   --a-surface-2: #1a282d;
@@ -2332,6 +2347,35 @@ html:has(.admin-app) {
 .admin-ui .admin-usage-form label {
   margin-bottom: 0;
 }
+
+/* Base fee split bar (feature 009) */
+.admin-ui .admin-usage-split {
+  display: flex;
+  gap: 2px;
+  height: 0.5rem;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.25rem 0 0.9rem;
+}
+.admin-ui .admin-usage-split-seg {
+  flex-basis: 0;
+  min-width: 2px;
+}
+.admin-ui .admin-usage-swatch {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 2px;
+  margin-right: 0.45rem;
+  background: transparent;
+}
+.admin-ui :is(.admin-usage-split-seg, .admin-usage-swatch)[data-slot="1"] { background: var(--a-viz-1); }
+.admin-ui :is(.admin-usage-split-seg, .admin-usage-swatch)[data-slot="2"] { background: var(--a-viz-2); }
+.admin-ui :is(.admin-usage-split-seg, .admin-usage-swatch)[data-slot="3"] { background: var(--a-viz-3); }
+.admin-ui :is(.admin-usage-split-seg, .admin-usage-swatch)[data-slot="4"] { background: var(--a-viz-4); }
+.admin-ui :is(.admin-usage-split-seg, .admin-usage-swatch)[data-slot="5"] { background: var(--a-viz-5); }
+.admin-ui :is(.admin-usage-split-seg, .admin-usage-swatch)[data-slot="6"] { background: var(--a-viz-6); }
+.admin-ui :is(.admin-usage-split-seg, .admin-usage-swatch)[data-slot="0"] { background: var(--a-viz-other); }
 
 /* Extra charges (feature 009) */
 .admin-ui .admin-usage-extra-list {

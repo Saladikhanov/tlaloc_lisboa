@@ -102,6 +102,8 @@
 - [X] T038 [US2] Starting email count (FR-028): add `MessagePricing.emailStartCount` Int? and `emailStartPeriod` String? in `prisma/schema.prisma` and an eighth additive migration `prisma/migrations/<timestamp>_email_start_count/migration.sql` (apply locally with explicit env, `prisma generate`, empty `migrate diff`). In `src/lib/message-usage-store.ts` validate both (both or none; count a whole number 0 to 1000000; date a period start for the saved billing day), return them in the pricing view, use an effective allowance of `max(0, allowance - count)` for the start period in every email cost and total, and add `before` to the channel summary. Pass both through the pricing route.
 - [X] T039 [US2] In `src/components/admin-message-usage.tsx` show used = `before` + `free` in the free emails note and add developer-only "Emails already sent before tracking" and "in the period starting" fields to the Pricing card. Verify per [quickstart.md](quickstart.md) 20.
 
+- [X] T040 [US2] Base fee split bar (FR-029): add six categorical chart colours and a neutral "Other" as `--a-viz-1..6` / `--a-viz-other` in both theme blocks of `src/app/admin/admin.css` (palette validated with the dataviz validator on both admin surfaces); in `src/components/admin-message-usage.tsx` draw a thin segmented bar (8px, rounded ends, 2px surface gaps, `role="img"` with an aria-label listing every part, amount and share) above the "What the base fee covers" list and a swatch on each list row; fold parts beyond the sixth into "Other". Verify in both themes and on a phone-width screen.
+
 ---
 
 ## Phase 6: Polish and cross-cutting
