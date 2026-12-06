@@ -83,6 +83,7 @@ model AdminUser {
   id           String   @id @default(cuid())
   username     String   @unique
   passwordHash String
+  role         String   @default("admin")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
@@ -214,4 +215,59 @@ model NotificationPreference {
   updatedAt DateTime @updatedAt
 
   @@unique([event, channel])
+}
+
+// One row per message actually sent (feature 009). No guest data.
+model MessageUsage {
+  id          String   @id @default(cuid())
+  channel     String
+  kind        String
+  recipients  Int
+  unitPriceE4 Int
+  sentAt      DateTime @default(now())
+
+  @@index([sentAt])
+}
+
+// Single row "default": base fee, billing day and price per message (ten-thousandths of a euro).
+model MessagePricing {
+  id                 String   @id @default("default")
+  baseFeeCents       Int      @default(10000)
+  billingDay         Int      @default(22)
+  chargeMessages     Boolean  @default(true)
+  billingStart       String?
+  baseFeeItems       Json?
+  nextBaseFeeCents   Int?
+  nextBaseFeeFrom    String?
+  setupPriceCents    Int?
+  setupMonthlyCents  Int?
+  setupFrom          String?
+  emailFreeAllowance Int      @default(3000)
+  emailStartCount    Int?
+  emailStartPeriod   String?
+  emailPriceE4       Int      @default(0)
+  telegramPriceE4    Int      @default(0)
+  whatsappPriceE4    Int      @default(0)
+  updatedAt          DateTime @updatedAt
+}
+
+// One row per billing period the developer marked paid (feature 009). Deleting the row = unpaid.
+model MessageInvoice {
+  id          String   @id @default(cuid())
+  periodId    String   @unique
+  amountCents Int
+  paidAt      DateTime @default(now())
+  note        String?
+}
+
+// Feature 009: one-off extra charges on a billing period (for example a new feature).
+model MessageExtraCharge {
+  id          String   @id @default(cuid())
+  periodId    String
+  label       String
+  amountCents Int
+  note        String?
+  createdAt   DateTime @default(now())
+
+  @@index([periodId])
 }

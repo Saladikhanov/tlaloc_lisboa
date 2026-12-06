@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import AdminMessageUsage from "@/components/admin-message-usage";
 import AdminNotificationCenter from "@/components/admin-notification-center";
 import AdminAlert from "@/components/admin-alert";
 import AdminDialog from "@/components/admin-dialog";
@@ -203,7 +204,8 @@ type TabId =
   | "menu"
   | "hours"
   | "security"
-  | "notifications";
+  | "notifications"
+  | "usage";
 type DeleteReservationModalState = {
   id: string;
   guestName: string;
@@ -224,6 +226,7 @@ const adminTabIds: TabId[] = [
   "security",
   "hours",
   "notifications",
+  "usage",
 ];
 
 const getTabFromSearchParams = (searchParams: Pick<URLSearchParams, "get">): TabId | null => {
@@ -3325,6 +3328,8 @@ export default function AdminBackOffice() {
           onTestInApp={testInAppAlert}
         />
       ) : null}
+
+      {activeTab === "usage" ? <AdminMessageUsage /> : null}
 
       {activeTab === "hours" ? (
         <section className="card">

@@ -5,6 +5,7 @@ import {
   resolveAppBaseUrl,
 } from "@/lib/reservation-confirmation";
 import { LANDLINE_DISPLAY, LANDLINE_TEL } from "@/lib/contact";
+import { recordMessageUsage, type UsageKind } from "@/lib/message-usage-store";
 import {
   getNotificationSettings,
   isStaffChannelEnabled,
@@ -25,6 +26,11 @@ type NotificationStatus = {
 };
 
 const isPt = (locale: Locale): boolean => locale === "pt";
+
+// A booking made under the name "Test" is flagged isTest. Everything it triggers is recorded as a
+// test message, so trying the notifications never shows up as billable usage.
+const usageKindFor = (reservation: ReservationRecord, kind: UsageKind): UsageKind =>
+  reservation.isTest ? "test" : kind;
 
 const EMAIL_CONTACT = { phoneDisplay: LANDLINE_DISPLAY, phoneTel: LANDLINE_TEL };
 
@@ -80,6 +86,7 @@ const createMailTransport = (config: NonNullable<ReturnType<typeof readSmtpConfi
 const deliverReservationEmails = async (
   guest: { to?: string; mail: BuiltEmail },
   staff: BuiltEmail,
+  isTest: boolean,
 ): Promise<NotificationStatus> => {
   const config = readSmtpConfig();
   if (!config) {
@@ -97,27 +104,44 @@ const deliverReservationEmails = async (
   try {
     const transporter = createMailTransport(config);
 
+    // Each job records one usage entry when it was really sent (never when it failed).
     const jobs: Promise<unknown>[] = [];
     if (staffTo.length > 0) {
       jobs.push(
-        transporter.sendMail({
-          from: config.from,
-          to: staffTo,
-          subject: staff.subject,
-          text: staff.text,
-          html: staff.html,
-        }),
+        transporter
+          .sendMail({
+            from: config.from,
+            to: staffTo,
+            subject: staff.subject,
+            text: staff.text,
+            html: staff.html,
+          })
+          .then((info) =>
+            recordMessageUsage({
+              channel: "email",
+              kind: isTest ? "test" : "staff_alert",
+              recipients: staffTo.length,
+            }).then(
+              () => info,
+            ),
+          ),
       );
     }
     if (guest.to) {
       jobs.push(
-        transporter.sendMail({
-          from: config.from,
-          to: guest.to,
-          subject: guest.mail.subject,
-          text: guest.mail.text,
-          html: guest.mail.html,
-        }),
+        transporter
+          .sendMail({
+            from: config.from,
+            to: guest.to,
+            subject: guest.mail.subject,
+            text: guest.mail.text,
+            html: guest.mail.html,
+          })
+          .then((info) =>
+            recordMessageUsage({ channel: "email", kind: isTest ? "test" : "guest_request" }).then(
+              () => info,
+            ),
+          ),
       );
     }
 
@@ -190,6 +214,7 @@ export const sendReservationEmails = async (
       locale: "en",
       confirmUrl: createReservationConfirmUrl(reservation.id),
     }),
+    reservation.isTest,
   );
 };
 
@@ -224,6 +249,13 @@ export const sendReservationWhatsApp = async (
       sendTwilioWhatsApp(guestTo, guestBody),
       sendTwilioWhatsApp(teamTo, teamBody),
     ]);
+    // Count each message that was accepted, even if the other one failed.
+    if (guestResponse.ok) {
+      await recordMessageUsage({ channel: "whatsapp", kind: usageKindFor(reservation, "guest_request") });
+    }
+    if (teamResponse.ok) {
+      await recordMessageUsage({ channel: "whatsapp", kind: usageKindFor(reservation, "staff_alert") });
+    }
     if (!guestResponse.ok || !teamResponse.ok) {
       throw new Error("Failed to send WhatsApp message.");
     }
@@ -270,7 +302,8 @@ const telegramText = (fields: {
 // Never log the request URL (contains the bot token) or the confirm URL (signed token).
 const postTelegramMessage = async (
   text: string,
-  confirmUrl?: string,
+  confirmUrl: string | undefined,
+  usageKind: UsageKind,
 ): Promise<NotificationStatus> => {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
@@ -323,6 +356,7 @@ const postTelegramMessage = async (
       return { channel: "telegram", sent: false, reason };
     }
 
+    await recordMessageUsage({ channel: "telegram", kind: usageKind });
     return { channel: "telegram", sent: true };
   } catch (error) {
     const reason =
@@ -337,16 +371,21 @@ const postTelegramMessage = async (
 const sendTelegramAlert = async (
   text: string,
   confirmUrl: string,
+  usageKind: UsageKind,
 ): Promise<NotificationStatus> => {
   if (!(await isStaffChannelEnabled("telegram"))) {
     return { channel: "telegram", sent: false, reason: "Disabled in settings." };
   }
-  return postTelegramMessage(text, confirmUrl);
+  return postTelegramMessage(text, confirmUrl, usageKind);
 };
 
 // Settings-page test: ignores the on/off switch, sends a clearly marked plain message.
 export const sendTelegramTestMessage = (): Promise<NotificationStatus> =>
-  postTelegramMessage("TEST: Tláloc back office notification test. No reservation was created.");
+  postTelegramMessage(
+    "TEST: Tláloc back office notification test. No reservation was created.",
+    undefined,
+    "test",
+  );
 
 // Settings-page test for the staff email: ignores the on/off switch.
 export const sendStaffTestEmail = async (to: string[]): Promise<NotificationStatus> => {
@@ -364,6 +403,7 @@ export const sendStaffTestEmail = async (to: string[]): Promise<NotificationStat
       subject: "TEST: Tláloc back office notification",
       text: "This is a test of the staff notification email. No reservation was created.",
     });
+    await recordMessageUsage({ channel: "email", kind: "test", recipients: to.length });
     return { channel: "email", sent: true };
   } catch (error) {
     const reason = (error instanceof Error ? error.message : "Unknown email error").slice(0, 160);
@@ -385,6 +425,7 @@ export const sendReservationTelegram = (
       notes: reservation.otherInfo,
     }),
     createReservationConfirmUrl(reservation.id),
+    usageKindFor(reservation, "staff_alert"),
   );
 
 // Guest-only "reservation confirmed" email. Best-effort: never throws, and the log line
@@ -411,6 +452,7 @@ export const sendGuestConfirmedEmail = async (
       text: mail.text,
       html: mail.html,
     });
+    await recordMessageUsage({ channel: "email", kind: usageKindFor(reservation, "guest_confirmed") });
     return { channel: "email", sent: true };
   } catch (error) {
     const reason = (error instanceof Error ? error.message : "Unknown email error").slice(0, 160);
