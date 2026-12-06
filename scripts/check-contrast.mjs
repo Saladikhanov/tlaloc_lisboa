@@ -55,6 +55,26 @@ for (const [fg, bg, kind] of pairs) {
   );
 }
 
+// ---- Reservation emails (keep in sync with src/lib/email-templates.ts) ----
+const emailPairs = [
+  ["#0A2B36", "#FBFBF8", "text", "email light: text on card"],
+  ["#4F6168", "#FBFBF8", "text", "email light: muted label on card"],
+  ["#FBFBF8", "#0A2B36", "text", "email: header/footer text on teal"],
+  ["#C9D3D6", "#0A2B36", "text", "email: footer soft text on teal"],
+  ["#C9E265", "#0A2B36", "text", "email: footer links on teal"],
+  ["#FFFFFF", "#D62F25", "text", "email: Confirm button"],
+  ["#FBFBF8", "#12404F", "text", "email dark: text on card"],
+  ["#C9D3D6", "#12404F", "text", "email dark: muted label on card"],
+  ["#C9E265", "#12404F", "text", "email dark: links on card"],
+];
+for (const [fg, bg, kind, label] of emailPairs) {
+  const value = ratio(fg, bg);
+  const min = kind === "large" ? 3 : 4.5;
+  const ok = value >= min;
+  if (!ok) failed += 1;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${label.padEnd(36)} ${value.toFixed(2).padStart(5)}  (${kind}, min ${min})`);
+}
+
 // ---- Admin themes (keep the values in sync with src/app/admin/admin.css) ----
 const adminThemes = {
   light: {
