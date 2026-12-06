@@ -7,7 +7,6 @@ type Payload = {
   phone?: unknown;
   email?: unknown;
   reservationId?: unknown;
-  reservationVersion?: unknown;
 };
 
 export async function POST(request: Request) {
@@ -28,10 +27,6 @@ export async function POST(request: Request) {
       phone: typeof payload?.phone === "string" ? payload.phone : undefined,
       email: typeof payload?.email === "string" ? payload.email : undefined,
       reservationId: typeof payload?.reservationId === "string" ? payload.reservationId : undefined,
-      reservationVersion:
-        payload?.reservationVersion === "v1" || payload?.reservationVersion === "v2"
-          ? payload.reservationVersion
-          : undefined,
     });
     return NextResponse.json({ data });
   } catch {

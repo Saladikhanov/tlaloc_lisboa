@@ -47,7 +47,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="admin-v2 admin-login">
+    <div className="admin-ui admin-login">
       <div className="admin-login-top">
         <AdminThemeToggle variant="compact" />
       </div>

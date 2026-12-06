@@ -14,8 +14,6 @@ export type CardReservation = {
   email: string;
   isRead?: boolean;
   status: ReservationStatus;
-  version: string;
-  occasion?: string | null;
   notes?: string | null;
 };
 
@@ -79,9 +77,7 @@ export default function AdminReservationCard<R extends CardReservation>({
 }: Props<R>) {
   const busy = actionKey !== null;
   const guestName = `${reservation.firstName} ${reservation.lastName}`;
-  const hasDetails = Boolean(
-    reservation.occasion?.trim() || reservation.notes?.trim(),
-  );
+  const hasDetails = Boolean(reservation.notes?.trim());
 
   return (
     <article
@@ -185,23 +181,10 @@ export default function AdminReservationCard<R extends CardReservation>({
       {hasDetails ? (
         <details className="admin-reservation-details">
           <summary>More details</summary>
-          {reservation.version === "v1" ? (
-            <>
-              <p>
-                <strong>Occasion:</strong>{" "}
-                {reservation.occasion?.trim() ? reservation.occasion : "-"}
-              </p>
-              <p>
-                <strong>Special requests:</strong>{" "}
-                {reservation.notes?.trim() ? reservation.notes : "-"}
-              </p>
-            </>
-          ) : (
-            <p>
-              <strong>Other information:</strong>{" "}
-              {reservation.notes?.trim() ? reservation.notes : "-"}
-            </p>
-          )}
+          <p>
+            <strong>Other information:</strong>{" "}
+            {reservation.notes?.trim() ? reservation.notes : "-"}
+          </p>
         </details>
       ) : null}
 
@@ -228,8 +211,7 @@ export default function AdminReservationCard<R extends CardReservation>({
       </div>
 
       <p className="admin-reservation-meta admin-muted">
-        Reservation #{reservation.id.slice(0, 8)} · {languageLabel(reservation)}{" "}
-        · {reservation.version}
+        Reservation #{reservation.id.slice(0, 8)} · {languageLabel(reservation)}
       </p>
     </article>
   );

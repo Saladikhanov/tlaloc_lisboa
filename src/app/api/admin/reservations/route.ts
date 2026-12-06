@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import { isAdminRequestAuthenticated } from "@/lib/admin-request";
 import {
-  createReservationV2,
-  markReservationV2AsRead,
-  updateReservationV2Status,
-} from "@/lib/reservation-v2-store";
-import type { ReservationV2Payload } from "@/lib/types";
+  createReservation,
+  listReservations,
+  markReservationAsRead,
+  updateReservationStatus,
+} from "@/lib/reservation-store";
+import type { ReservationPayload } from "@/lib/types";
 
-type Payload = Partial<ReservationV2Payload>;
+type Payload = Partial<ReservationPayload>;
 
-const requiredFields: (keyof ReservationV2Payload)[] = [
+const requiredFields: (keyof ReservationPayload)[] = [
   "locale",
   "fullName",
   "phone",
@@ -17,6 +18,21 @@ const requiredFields: (keyof ReservationV2Payload)[] = [
   "time",
   "guests",
 ];
+
+export async function GET() {
+  if (!(await isAdminRequestAuthenticated())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    return NextResponse.json({ data: await listReservations() });
+  } catch {
+    return NextResponse.json(
+      { error: "Database is not ready. Check PostgreSQL connection." },
+      { status: 500 },
+    );
+  }
+}
 
 export async function POST(request: Request) {
   if (!(await isAdminRequestAuthenticated())) {
@@ -39,9 +55,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const createdReservation = await createReservationV2(payload as ReservationV2Payload);
-    await updateReservationV2Status(createdReservation.id, "confirmed");
-    const data = await markReservationV2AsRead(createdReservation.id);
+    const createdReservation = await createReservation(payload as ReservationPayload);
+    await updateReservationStatus(createdReservation.id, "confirmed");
+    const data = await markReservationAsRead(createdReservation.id);
     return NextResponse.json({ data }, { status: 201 });
   } catch (error) {
     return NextResponse.json(

@@ -60,7 +60,7 @@ const getWeekday = (date: string): number | null => {
   ).getUTCDay();
 };
 
-export const listAvailableReservationV2Slots = async (date: string): Promise<string[]> => {
+export const listAvailableReservationSlots = async (date: string): Promise<string[]> => {
   if (!datePattern.test(date)) {
     return [];
   }
@@ -119,7 +119,7 @@ export const listAvailableReservationV2Slots = async (date: string): Promise<str
 
 const monthPattern = /^\d{4}-\d{2}$/;
 
-export const listAvailableReservationV2MonthAvailability = async (
+export const listAvailableReservationSlotsForMonth = async (
   month: string,
 ): Promise<Record<string, boolean>> => {
   if (!monthPattern.test(month)) {

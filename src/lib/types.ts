@@ -24,26 +24,6 @@ export type MenuCategory = {
 
 export type ReservationPayload = {
   locale: Locale;
-  firstName: string;
-  lastName: string;
-  phone: string;
-  email: string;
-  date: string;
-  time: string;
-  guests: string;
-  occasion?: string;
-  notes?: string;
-};
-
-export type ReservationRecord = ReservationPayload & {
-  id: string;
-  isRead: boolean;
-  status: ReservationLifecycleStatus;
-  createdAt: string;
-};
-
-export type ReservationV2Payload = {
-  locale: Locale;
   fullName: string;
   phone: string;
   email?: string;
@@ -53,7 +33,7 @@ export type ReservationV2Payload = {
   otherInfo?: string;
 };
 
-export type ReservationV2Record = ReservationV2Payload & {
+export type ReservationRecord = ReservationPayload & {
   id: string;
   isRead: boolean;
   isTest: boolean;
@@ -62,9 +42,6 @@ export type ReservationV2Record = ReservationV2Payload & {
   createdAt: string;
   updatedAt: string;
 };
-
-export type ReservationRequestPayload = ReservationV2Payload;
-export type ReservationRequestRecord = ReservationV2Record;
 
 export type RewardProgramSettingsRecord = {
   id: string;
@@ -93,9 +70,7 @@ export type RewardCodeRecord = {
   messagePt?: string;
   generatedAfterConfirmedCount: number;
   originReservationId?: string;
-  originReservationVersion?: "v1" | "v2";
   usedByReservationId?: string;
-  usedByReservationVersion?: "v1" | "v2";
   usedAt?: string;
   cancelledAt?: string;
   createdAt: string;

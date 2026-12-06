@@ -1,8 +1,7 @@
 import nodemailer from "nodemailer";
-import type { Locale, ReservationRecord, ReservationV2Record } from "@/lib/types";
+import type { Locale, ReservationRecord } from "@/lib/types";
 import {
   createReservationConfirmUrl,
-  createReservationV2ConfirmUrl,
   resolveAppBaseUrl,
 } from "@/lib/reservation-confirmation";
 import { LANDLINE_DISPLAY, LANDLINE_TEL } from "@/lib/contact";
@@ -30,19 +29,6 @@ const isPt = (locale: Locale): boolean => locale === "pt";
 const EMAIL_CONTACT = { phoneDisplay: LANDLINE_DISPLAY, phoneTel: LANDLINE_TEL };
 
 const toEmailReservation = (reservation: ReservationRecord): EmailReservation => ({
-  locale: reservation.locale,
-  greetingName: reservation.firstName,
-  fullName: `${reservation.firstName} ${reservation.lastName}`.trim(),
-  date: reservation.date,
-  time: reservation.time,
-  guests: String(reservation.guests),
-  phone: reservation.phone,
-  notes: [reservation.occasion, reservation.notes].filter(Boolean).join(" / "),
-  baseUrl: resolveAppBaseUrl(),
-  contact: EMAIL_CONTACT,
-});
-
-const toEmailReservationV2 = (reservation: ReservationV2Record): EmailReservation => ({
   locale: reservation.locale,
   greetingName: reservation.fullName,
   fullName: reservation.fullName,
@@ -158,16 +144,6 @@ const deliverReservationEmails = async (
   }
 };
 
-export const sendReservationEmails = async (
-  reservation: ReservationRecord,
-): Promise<NotificationStatus> => {
-  const input = toEmailReservation(reservation);
-  return deliverReservationEmails(
-    { to: reservation.email?.trim() || undefined, mail: buildGuestEmail(input) },
-    buildStaffEmail({ ...input, locale: "en", confirmUrl: createReservationConfirmUrl(reservation.id) }),
-  );
-};
-
 const sendTwilioWhatsApp = async (
   to: string,
   body: string,
@@ -203,70 +179,22 @@ const sendTwilioWhatsApp = async (
   );
 };
 
-export const sendReservationWhatsApp = async (
+export const sendReservationEmails = async (
   reservation: ReservationRecord,
 ): Promise<NotificationStatus> => {
-  const notifyTo = process.env.WHATSAPP_NOTIFY_TO;
-
-  if (!notifyTo) {
-    return {
-      channel: "whatsapp",
-      sent: false,
-      reason: "Missing WHATSAPP_NOTIFY_TO.",
-    };
-  }
-
-  try {
-    const locale = reservation.locale;
-    const guestBody = isPt(locale)
-      ? `Tláloc Restaurant: pedido de reserva recebido para ${reservation.date} às ${reservation.time}. Vamos confirmar em breve.`
-      : `Tláloc Restaurant: reservation request received for ${reservation.date} at ${reservation.time}. We will confirm shortly.`;
-    const teamBody = `New reservation from ${reservation.firstName} ${reservation.lastName} on ${reservation.date} ${reservation.time} for ${reservation.guests} guests.`;
-
-    const guestTo =
-      reservation.phone.startsWith("whatsapp:")
-        ? reservation.phone
-        : `whatsapp:${reservation.phone}`;
-
-    const guestResponse = await sendTwilioWhatsApp(guestTo, guestBody);
-    if (!guestResponse.ok) {
-      throw new Error("Failed to send WhatsApp message to guest.");
-    }
-
-    const teamTo = notifyTo.startsWith("whatsapp:")
-      ? notifyTo
-      : `whatsapp:${notifyTo}`;
-    const teamResponse = await sendTwilioWhatsApp(teamTo, teamBody);
-    if (!teamResponse.ok) {
-      throw new Error("Failed to send WhatsApp message to team.");
-    }
-
-    return { channel: "whatsapp", sent: true };
-  } catch (error) {
-    return {
-      channel: "whatsapp",
-      sent: false,
-      reason: error instanceof Error ? error.message : "Unknown WhatsApp error",
-    };
-  }
-};
-
-export const sendReservationV2Emails = async (
-  reservation: ReservationV2Record,
-): Promise<NotificationStatus> => {
-  const input = toEmailReservationV2(reservation);
+  const input = toEmailReservation(reservation);
   return deliverReservationEmails(
     { to: reservation.email?.trim() || undefined, mail: buildGuestEmail(input) },
     buildStaffEmail({
       ...input,
       locale: "en",
-      confirmUrl: createReservationV2ConfirmUrl(reservation.id),
+      confirmUrl: createReservationConfirmUrl(reservation.id),
     }),
   );
 };
 
-export const sendReservationV2WhatsApp = async (
-  reservation: ReservationV2Record,
+export const sendReservationWhatsApp = async (
+  reservation: ReservationRecord,
 ): Promise<NotificationStatus> => {
   const notifyTo = process.env.WHATSAPP_NOTIFY_TO;
 
@@ -449,21 +377,6 @@ export const sendReservationTelegram = (
 ): Promise<NotificationStatus> =>
   sendTelegramAlert(
     telegramText({
-      name: `${reservation.firstName} ${reservation.lastName}`,
-      date: reservation.date,
-      time: reservation.time,
-      guests: reservation.guests,
-      phone: reservation.phone,
-      notes: [reservation.occasion, reservation.notes].filter(Boolean).join(" / "),
-    }),
-    createReservationConfirmUrl(reservation.id),
-  );
-
-export const sendReservationV2Telegram = (
-  reservation: ReservationV2Record,
-): Promise<NotificationStatus> =>
-  sendTelegramAlert(
-    telegramText({
       name: reservation.fullName,
       date: reservation.date,
       time: reservation.time,
@@ -471,13 +384,13 @@ export const sendReservationV2Telegram = (
       phone: reservation.phone,
       notes: reservation.otherInfo,
     }),
-    createReservationV2ConfirmUrl(reservation.id),
+    createReservationConfirmUrl(reservation.id),
   );
 
 // Guest-only "reservation confirmed" email. Best-effort: never throws, and the log line
 // carries no address or secret.
 export const sendGuestConfirmedEmail = async (
-  reservation: ReservationV2Record,
+  reservation: ReservationRecord,
 ): Promise<NotificationStatus> => {
   const to = reservation.email?.trim();
   if (!to) {
@@ -490,7 +403,7 @@ export const sendGuestConfirmedEmail = async (
   }
 
   try {
-    const mail = buildGuestConfirmedEmail(toEmailReservationV2(reservation));
+    const mail = buildGuestConfirmedEmail(toEmailReservation(reservation));
     await createMailTransport(config).sendMail({
       from: config.from,
       to,
@@ -505,7 +418,3 @@ export const sendGuestConfirmedEmail = async (
     return { channel: "email", sent: false, reason };
   }
 };
-
-export const sendReservationRequestEmails = sendReservationV2Emails;
-export const sendReservationRequestWhatsApp = sendReservationV2WhatsApp;
-export const sendReservationRequestTelegram = sendReservationV2Telegram;

@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { confirmReservation, isConfirmKind } from "@/lib/reservation-confirm-flow";
+import { confirmReservation } from "@/lib/reservation-confirm-flow";
 import { verifyReservationConfirmToken } from "@/lib/reservation-confirmation";
 import { notifyGuestConfirmed } from "@/lib/reservation-guest-confirmation";
 
@@ -15,15 +15,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ state: "invalid" }, { status: 400, headers: noStore });
   }
 
-  const { kind, token } = (body ?? {}) as { kind?: unknown; token?: unknown };
-  if (typeof kind !== "string" || !isConfirmKind(kind) || typeof token !== "string") {
+  const { token } = (body ?? {}) as { token?: unknown };
+  if (typeof token !== "string") {
     return NextResponse.json({ state: "invalid" }, { status: 400, headers: noStore });
   }
 
-  const result = await confirmReservation(kind, token);
+  const result = await confirmReservation(token);
 
   // Tell the guest after the response is sent; it never delays or fails the confirmation.
-  if (kind === "v2" && result.state === "confirmed") {
+  if (result.state === "confirmed") {
     const id = verifyReservationConfirmToken(token);
     if (id) {
       after(() => notifyGuestConfirmed(id));

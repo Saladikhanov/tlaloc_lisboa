@@ -5,13 +5,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type {
-  ConfirmKind,
   ConfirmState,
   ConfirmSummary,
 } from "@/lib/reservation-confirm-flow";
 
 type Props = {
-  kind: ConfirmKind;
   token: string;
   initialState: ConfirmState;
   initialSummary?: ConfirmSummary;
@@ -48,7 +46,7 @@ const formatDate = (date: string, locale: string): string => {
   }).format(parsed);
 };
 
-export default function ConfirmReservation({ kind, token, initialState, initialSummary }: Props) {
+export default function ConfirmReservation({ token, initialState, initialSummary }: Props) {
   const t = useTranslations("ConfirmPage");
   const locale = useLocale();
   const [state, setState] = useState<ConfirmState>(initialState);
@@ -75,7 +73,7 @@ export default function ConfirmReservation({ kind, token, initialState, initialS
       const response = await fetch("/api/reservation-confirmation", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, token }),
+        body: JSON.stringify({ token }),
       });
       const data = (await response.json()) as { state?: ConfirmState; summary?: ConfirmSummary };
       setState(data.state ?? "error");

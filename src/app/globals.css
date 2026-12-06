@@ -4,7 +4,7 @@
  * Shared by admin and public (audited 2026-10-31): site-shell, form-shell, form-grid, card,
  * btn, btn-primary, btn-secondary, footer-note, site-nav, site-nav-inner, brand, nav-toggle,
  * confirm-modal-*, plus the global label/input/select/textarea rules.
- * The admin has its own tokens and rules in src/app/admin/admin.css (.admin-v2 scope), so these
+ * The admin has its own tokens and rules in src/app/admin/admin.css (.admin-ui scope), so these
  * shared rules can change for the public site without touching the admin.
  */
 :root {

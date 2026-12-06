@@ -31,7 +31,8 @@ enum Locale {
   pt
 }
 
-model Reservation {
+// Old first-system bookings. Kept unused so the table stays in the schema until a later cleanup drops it.
+model LegacyReservation {
   id        String            @id @default(cuid())
   locale    Locale
   firstName String
@@ -50,9 +51,10 @@ model Reservation {
   @@index([createdAt(sort: Desc)])
   @@index([date, time])
   @@index([isRead, status, createdAt(sort: Desc)])
+  @@map("Reservation")
 }
 
-model ReservationV2 {
+model Reservation {
   id                           String            @id @default(cuid())
   locale                       Locale
   fullName                     String
@@ -74,6 +76,7 @@ model ReservationV2 {
   @@index([date, time])
   @@index([isRead, status, createdAt(sort: Desc)])
   @@index([archivedAt])
+  @@map("ReservationV2")
 }
 
 model AdminUser {

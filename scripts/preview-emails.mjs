@@ -31,7 +31,7 @@ const hostile = {
   fullName: `<b>x</b> & "y" <a href="https://evil.example">click</a>`,
   notes: `<script>alert(1)</script>\n${"long note ".repeat(600)}`,
 };
-const confirmUrl = `${baseUrl}/api/reservations-v2/confirm?token=abc123.1790000000.deadbeef`;
+const confirmUrl = `${baseUrl}/en/confirm/abc123.1790000000.deadbeef`;
 
 const variants = {
   "guest-en": buildGuestEmail({ ...sample, locale: "en" }),

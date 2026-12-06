@@ -3,12 +3,6 @@
 // Never log the token.
 import { verifyReservationConfirmToken } from "@/lib/reservation-confirmation";
 import { confirmReservationIfNew, getReservationById } from "@/lib/reservation-store";
-import {
-  confirmReservationV2IfNew,
-  getReservationV2ById,
-} from "@/lib/reservation-v2-store";
-
-export type ConfirmKind = "v1" | "v2";
 
 export type ConfirmState =
   | "review"
@@ -40,31 +34,8 @@ type Loaded = {
   summary: ConfirmSummary;
 };
 
-export const isConfirmKind = (value: string): value is ConfirmKind =>
-  value === "v1" || value === "v2";
-
-const loadBooking = async (kind: ConfirmKind, id: string): Promise<Loaded | null> => {
-  if (kind === "v1") {
-    const row = await getReservationById(id);
-    if (!row) {
-      return null;
-    }
-    return {
-      status: row.status,
-      archived: false,
-      summary: {
-        name: `${row.firstName} ${row.lastName}`.trim(),
-        date: row.date,
-        time: row.time,
-        guests: String(row.guests),
-        phone: row.phone,
-        notes: [row.occasion, row.notes].filter(Boolean).join(" / ") || undefined,
-        hasEmail: Boolean(row.email),
-      },
-    };
-  }
-
-  const row = await getReservationV2ById(id);
+const loadBooking = async (id: string): Promise<Loaded | null> => {
+  const row = await getReservationById(id);
   if (!row) {
     return null;
   }
@@ -101,7 +72,6 @@ const stateOf = (booking: Loaded): ConfirmState => {
 };
 
 export const loadConfirmation = async (
-  kind: ConfirmKind,
   token: string | undefined,
 ): Promise<ConfirmResult> => {
   const id = verifyReservationConfirmToken(token);
@@ -110,7 +80,7 @@ export const loadConfirmation = async (
   }
 
   try {
-    const booking = await loadBooking(kind, id);
+    const booking = await loadBooking(id);
     if (!booking) {
       return { state: "not_found" };
     }
@@ -121,7 +91,6 @@ export const loadConfirmation = async (
 };
 
 export const confirmReservation = async (
-  kind: ConfirmKind,
   token: string | undefined,
 ): Promise<ConfirmResult> => {
   const id = verifyReservationConfirmToken(token);
@@ -132,10 +101,9 @@ export const confirmReservation = async (
   try {
     // The conditional update refuses anything that is not "new" (and not archived), so no
     // read is needed first; one read afterwards gives the state to show.
-    const changed =
-      kind === "v1" ? await confirmReservationIfNew(id) : await confirmReservationV2IfNew(id);
+    const changed = await confirmReservationIfNew(id);
 
-    const after = await loadBooking(kind, id);
+    const after = await loadBooking(id);
     if (!after) {
       return { state: "not_found" };
     }
