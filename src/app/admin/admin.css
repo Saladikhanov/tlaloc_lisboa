@@ -2180,3 +2180,254 @@ html:has(.admin-app) {
 .admin-ui .admin-nc .ios-switch-input:disabled ~ span {
   opacity: 0.5;
 }
+
+/* Message usage (feature 009) */
+.admin-ui .admin-usage {
+  display: grid;
+  gap: 1rem;
+  max-width: 52rem;
+}
+.admin-ui .admin-usage-head h2 {
+  margin: 0 0 0.25rem;
+}
+.admin-ui .admin-usage-card {
+  display: grid;
+  gap: 0.75rem;
+}
+.admin-ui .admin-usage-card h3 {
+  margin: 0;
+}
+.admin-ui .admin-usage-note {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: 0.9rem;
+}
+.admin-ui .admin-usage-period {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+.admin-ui .admin-usage-period label {
+  margin: 0;
+}
+.admin-ui .admin-usage-scroll {
+  overflow-x: auto;
+}
+.admin-ui .admin-usage-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.admin-ui .admin-usage-table :is(th, td) {
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--a-line);
+  font-weight: 500;
+  vertical-align: baseline;
+}
+.admin-ui .admin-usage-table thead th {
+  font-size: 0.85rem;
+  color: var(--a-muted);
+}
+.admin-ui .admin-usage-table :is(.admin-usage-num, .admin-usage-amount) {
+  text-align: right;
+  white-space: nowrap;
+}
+.admin-ui .admin-usage-detail {
+  color: var(--a-muted);
+  font-size: 0.9rem;
+}
+.admin-ui .admin-usage-invoice tfoot :is(th, td) {
+  border-bottom: 0;
+  border-top: 2px solid var(--a-text);
+  font-weight: 700;
+}
+.admin-ui .admin-usage-total {
+  font-size: 1.15rem;
+}
+.admin-ui .admin-usage-flag {
+  color: var(--a-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.admin-ui .admin-usage-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+.admin-ui .admin-usage-form label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+.admin-ui .admin-usage-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.admin-ui .admin-usage-ok {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.admin-ui .admin-usage-ok::before {
+  content: "✓ ";
+}
+.admin-ui .admin-usage-confirm {
+  display: grid;
+  gap: 0.75rem;
+}
+.admin-ui .admin-usage-confirm p {
+  margin: 0;
+}
+
+/* Paid tracking and charge switch (feature 009) */
+.admin-ui .admin-usage-owed {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 2px;
+  background: var(--a-warn-bg);
+  color: var(--a-warn-fg);
+  font-size: 0.9rem;
+}
+.admin-ui .admin-usage-pay {
+  display: grid;
+  gap: 0.6rem;
+}
+.admin-ui .admin-usage-status {
+  margin: 0;
+  font-weight: 600;
+}
+.admin-ui .admin-usage-status[data-status="paid"]::before {
+  content: "✓ ";
+}
+.admin-ui .admin-usage-status[data-status="unpaid"]::before {
+  content: "! ";
+}
+.admin-ui .admin-usage-note-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  flex: 1 1 14rem;
+}
+.admin-ui .admin-usage-switch {
+  align-self: end;
+}
+
+/* Usage tables and payment row: line the text up with the card's own text edge */
+.admin-ui .admin-usage-table :is(th, td):first-child {
+  padding-left: 0;
+}
+.admin-ui .admin-usage-table :is(th, td):last-child {
+  padding-right: 0;
+}
+.admin-ui .admin-usage-pay .admin-usage-actions {
+  align-items: flex-end;
+}
+.admin-ui .admin-usage-note-field,
+.admin-ui .admin-usage-form label {
+  margin-bottom: 0;
+}
+
+/* Extra charges (feature 009) */
+.admin-ui .admin-usage-extra-list {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.admin-ui .admin-usage-extra-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--a-line);
+  padding-bottom: 0.5rem;
+}
+
+/* Setup balance (feature 009) */
+.admin-ui .admin-usage-setup-left {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.admin-ui .admin-usage-progress {
+  height: 0.6rem;
+  border: 1px solid var(--a-line);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+}
+.admin-ui .admin-usage-progress span {
+  display: block;
+  height: 100%;
+  background: var(--a-accent);
+}
+
+/* What the base fee covers (feature 009) */
+.admin-ui .admin-usage-covers summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.admin-ui .admin-usage-covers ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.admin-ui .admin-usage-covers li {
+  display: grid;
+  gap: 0.1rem;
+}
+.admin-ui .admin-usage-covers-line {
+  display: grid;
+  grid-template-columns: 1fr 5rem 5.5rem;
+  gap: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.admin-ui .admin-usage-covers-line .admin-usage-amount {
+  text-align: right;
+}
+.admin-ui .admin-usage-covers-line .admin-usage-unit {
+  color: var(--a-muted);
+}
+.admin-ui .admin-usage-items {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--a-line);
+  border-radius: 2px;
+}
+.admin-ui .admin-usage-items legend {
+  padding: 0 0.35rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.admin-ui .admin-usage-item {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0.6rem;
+  align-items: end;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--a-line);
+}
+.admin-ui .admin-usage-item-wide {
+  grid-column: 1 / 3;
+}
+@media (max-width: 40rem) {
+  .admin-ui .admin-usage-item {
+    grid-template-columns: 1fr;
+  }
+  .admin-ui .admin-usage-item-wide {
+    grid-column: auto;
+  }
+}

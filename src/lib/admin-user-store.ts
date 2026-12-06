@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { hashPassword, verifyPassword } from "@/lib/admin-auth";
+import { hashPassword, verifyPassword, type AdminRole } from "@/lib/admin-auth";
 
 const getPrisma = () => {
   if (!prisma) {
@@ -31,17 +31,42 @@ export async function ensureBootstrapAdmin(): Promise<void> {
   });
 }
 
+// Creates the developer account from DEV_ADMIN_USERNAME / DEV_ADMIN_PASSWORD when both are set
+// and no such user exists. Never overwrites an existing account or password.
+export async function ensureDeveloperAdmin(): Promise<void> {
+  const username = process.env.DEV_ADMIN_USERNAME?.trim();
+  const password = process.env.DEV_ADMIN_PASSWORD;
+  if (!username || !password) {
+    return;
+  }
+
+  const db = getPrisma();
+  const existing = await db.adminUser.findUnique({ where: { username } });
+  if (existing) {
+    return;
+  }
+
+  await db.adminUser.create({
+    data: { username, passwordHash: await hashPassword(password), role: "developer" },
+  });
+}
+
+// Returns the account's role when the login is valid, otherwise null.
 export async function validateAdminLogin(
   username: string,
   password: string,
-): Promise<boolean> {
+): Promise<AdminRole | null> {
   const db = getPrisma();
   const user = await db.adminUser.findUnique({ where: { username } });
   if (!user) {
-    return false;
+    return null;
   }
 
-  return verifyPassword(password, user.passwordHash);
+  if (!(await verifyPassword(password, user.passwordHash))) {
+    return null;
+  }
+
+  return user.role === "developer" ? "developer" : "admin";
 }
 
 export async function changeAdminPassword(

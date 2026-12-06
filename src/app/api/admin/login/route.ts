@@ -4,8 +4,9 @@ import {
   getAdminSessionCookieName,
   getAdminSessionCookieOptions,
   isAdminAuthConfigured,
+  type AdminRole,
 } from "@/lib/admin-auth";
-import { ensureBootstrapAdmin, validateAdminLogin } from "@/lib/admin-user-store";
+import { ensureBootstrapAdmin, ensureDeveloperAdmin, validateAdminLogin } from "@/lib/admin-user-store";
 
 type LoginPayload = {
   username?: unknown;
@@ -24,10 +25,13 @@ export async function POST(request: Request) {
   const username = typeof payload?.username === "string" ? payload.username.trim() : "";
   const password = typeof payload?.password === "string" ? payload.password : "";
 
+  let role: AdminRole | null = null;
   try {
     await ensureBootstrapAdmin();
+    await ensureDeveloperAdmin();
 
-    if (!(await validateAdminLogin(username, password))) {
+    role = await validateAdminLogin(username, password);
+    if (!role) {
       return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
     }
   } catch {
@@ -37,7 +41,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const token = createAdminSessionToken();
+  const token = createAdminSessionToken(role);
 
   const response = NextResponse.json({ ok: true });
   response.cookies.set(getAdminSessionCookieName(), token, getAdminSessionCookieOptions());

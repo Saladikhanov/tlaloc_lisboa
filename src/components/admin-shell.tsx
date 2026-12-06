@@ -16,7 +16,8 @@ type TabId =
   | "menu"
   | "security"
   | "hours"
-  | "notifications";
+  | "notifications"
+  | "usage";
 
 const ICON = {
   viewBox: "0 0 24 24",
@@ -64,6 +65,7 @@ const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
   { id: "menu", label: "Menu", icon: null },
   { id: "hours", label: "Hours", icon: null },
   { id: "notifications", label: "Notifications", icon: null },
+  { id: "usage", label: "Usage", icon: null },
   { id: "security", label: "Settings", icon: null },
 ];
 

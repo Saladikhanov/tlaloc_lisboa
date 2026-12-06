@@ -29,31 +29,52 @@ export function isAdminAuthConfigured(): boolean {
   return Boolean(process.env.ADMIN_SESSION_SECRET || process.env.NODE_ENV !== "production");
 }
 
-export function createAdminSessionToken(): string {
+export type AdminRole = "admin" | "developer";
+
+// Normal admin tokens keep the original format (`<expiry>.<signature>` over "admin:<expiry>"), so
+// sessions that are already signed in keep working. The developer role is signed into the token
+// (`<expiry>.developer.<signature>` over "developer:<expiry>").
+export function createAdminSessionToken(role: AdminRole = "admin"): string {
   const expiresAtSeconds = Math.floor(Date.now() / 1000) + ADMIN_SESSION_TTL_SECONDS;
-  const payload = `admin:${expiresAtSeconds}`;
-  const signature = signPayload(payload, getSessionSecret());
-  return `${expiresAtSeconds}.${signature}`;
+  const signature = signPayload(`${role}:${expiresAtSeconds}`, getSessionSecret());
+  return role === "developer"
+    ? `${expiresAtSeconds}.developer.${signature}`
+    : `${expiresAtSeconds}.${signature}`;
 }
 
-export function verifyAdminSessionToken(token?: string): boolean {
+export function getAdminSessionRole(token?: string): AdminRole | null {
   if (!token) {
-    return false;
+    return null;
   }
 
-  const [expiresAtRaw, signature] = token.split(".");
+  const parts = token.split(".");
+  if (parts.length !== 2 && parts.length !== 3) {
+    return null;
+  }
+
+  const expiresAtRaw = parts[0];
+  const signature = parts[parts.length - 1];
+  const role: AdminRole = parts.length === 3 ? (parts[1] as AdminRole) : "admin";
   const expiresAtSeconds = Number(expiresAtRaw);
 
+  if (parts.length === 3 && role !== "developer") {
+    return null;
+  }
+
   if (!expiresAtRaw || !signature || !Number.isFinite(expiresAtSeconds)) {
-    return false;
+    return null;
   }
 
   if (expiresAtSeconds <= Math.floor(Date.now() / 1000)) {
-    return false;
+    return null;
   }
 
-  const expectedSignature = signPayload(`admin:${expiresAtRaw}`, getSessionSecret());
-  return safeEqual(signature, expectedSignature);
+  const expectedSignature = signPayload(`${role}:${expiresAtRaw}`, getSessionSecret());
+  return safeEqual(signature, expectedSignature) ? role : null;
+}
+
+export function verifyAdminSessionToken(token?: string): boolean {
+  return getAdminSessionRole(token) !== null;
 }
 
 export function getAdminSessionCookieName(): string {
