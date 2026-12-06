@@ -28,6 +28,8 @@ export type ConfirmSummary = {
   guests: string;
   phone: string;
   notes?: string;
+  // Whether the guest left an email (the address itself never leaves the server).
+  hasEmail: boolean;
 };
 
 export type ConfirmResult = { state: ConfirmState; summary?: ConfirmSummary };
@@ -57,6 +59,7 @@ const loadBooking = async (kind: ConfirmKind, id: string): Promise<Loaded | null
         guests: String(row.guests),
         phone: row.phone,
         notes: [row.occasion, row.notes].filter(Boolean).join(" / ") || undefined,
+        hasEmail: Boolean(row.email),
       },
     };
   }
@@ -75,6 +78,7 @@ const loadBooking = async (kind: ConfirmKind, id: string): Promise<Loaded | null
       guests: String(row.guests),
       phone: row.phone,
       notes: row.otherInfo || undefined,
+      hasEmail: Boolean(row.email),
     },
   };
 };

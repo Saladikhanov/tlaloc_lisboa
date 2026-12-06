@@ -119,6 +119,10 @@ export default function ConfirmReservation({ kind, token, initialState, initialS
         </dd>
       </div>
       <div>
+        <dt>{t("labels.email")}</dt>
+        <dd>{summary.hasEmail ? t("emailYes") : <strong>{t("emailNo")}</strong>}</dd>
+      </div>
+      <div>
         <dt>{t("labels.notes")}</dt>
         <dd>{summary.notes || "-"}</dd>
       </div>

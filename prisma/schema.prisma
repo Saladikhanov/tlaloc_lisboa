@@ -53,21 +53,22 @@ model Reservation {
 }
 
 model ReservationV2 {
-  id         String            @id @default(cuid())
-  locale     Locale
-  fullName   String
-  phone      String
-  email      String?
-  date       String
-  time       String
-  guests     String
-  otherInfo  String?
-  isRead     Boolean           @default(false)
-  isTest     Boolean           @default(false)
-  status     ReservationStatus @default(new)
-  archivedAt DateTime?
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
+  id                           String            @id @default(cuid())
+  locale                       Locale
+  fullName                     String
+  phone                        String
+  email                        String?
+  date                         String
+  time                         String
+  guests                       String
+  otherInfo                    String?
+  isRead                       Boolean           @default(false)
+  isTest                       Boolean           @default(false)
+  status                       ReservationStatus @default(new)
+  archivedAt                   DateTime?
+  guestConfirmationEmailSentAt DateTime?
+  createdAt                    DateTime          @default(now())
+  updatedAt                    DateTime          @updatedAt
 
   @@index([createdAt(sort: Desc)])
   @@index([date, time])
@@ -174,26 +175,26 @@ model RewardProgramSettings {
 }
 
 model RewardCode {
-  id                          String           @id @default(cuid())
-  code                        String           @unique
-  status                      RewardCodeStatus @default(active)
-  phoneKey                    String?
-  emailKey                    String?
-  guestName                   String?
-  rewardType                  RewardType
-  rewardValue                 String
-  rewardLabel                 String
-  messageEn                   String?
-  messagePt                   String?
+  id                           String           @id @default(cuid())
+  code                         String           @unique
+  status                       RewardCodeStatus @default(active)
+  phoneKey                     String?
+  emailKey                     String?
+  guestName                    String?
+  rewardType                   RewardType
+  rewardValue                  String
+  rewardLabel                  String
+  messageEn                    String?
+  messagePt                    String?
   generatedAfterConfirmedCount Int
-  originReservationId         String?
-  originReservationVersion    String?
-  usedByReservationId         String?
-  usedByReservationVersion    String?
-  usedAt                      DateTime?
-  cancelledAt                 DateTime?
-  createdAt                   DateTime         @default(now())
-  updatedAt                   DateTime         @updatedAt
+  originReservationId          String?
+  originReservationVersion     String?
+  usedByReservationId          String?
+  usedByReservationVersion     String?
+  usedAt                       DateTime?
+  cancelledAt                  DateTime?
+  createdAt                    DateTime         @default(now())
+  updatedAt                    DateTime         @updatedAt
 
   @@index([status, createdAt(sort: Desc)])
   @@index([phoneKey, status])

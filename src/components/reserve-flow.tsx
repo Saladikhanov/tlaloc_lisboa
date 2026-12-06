@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { useLocale } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isValidEmail } from "@/lib/email-validation";
 import type { Locale } from "@/lib/types";
 
 type WorkingHoursEntry = {
@@ -24,6 +25,7 @@ type SuccessReservationSummary = {
   time: string;
   guests: string;
   phone: string;
+  hasEmail: boolean;
 } | null;
 
 type ReserveText = {
@@ -51,6 +53,7 @@ type ReserveText = {
   successSummaryTitle: string;
   successNextTitle: string;
   successNextBody: string;
+  successNextBodyEmail: string;
   summaryDate: string;
   summaryTime: string;
   summaryGuests: string;
@@ -69,6 +72,7 @@ type ReserveText = {
   guestOne: string;
   nameError: string;
   phoneError: string;
+  emailError: string;
   fullyBooked: string;
   slotTaken: string;
   stepsLabel: string;
@@ -138,7 +142,7 @@ const texts = {
     fullName: "Full name",
     phone: "Phone or WhatsApp",
     email: "Email",
-    emailHint: "optional",
+    emailHint: "optional, for an instant confirmation",
     otherInfo: "Anything we should know?",
     guestsLabel: "guests",
     guestOne: "guest",
@@ -149,7 +153,7 @@ const texts = {
     successSummaryTitle: "Your reservation",
     successNextTitle: "What happens next",
     successNextBody:
-      "We will review your request and contact you soon on WhatsApp or by email to confirm the booking.",
+      "We will review your request and contact you soon by phone or WhatsApp to confirm the booking.",
     summaryDate: "Date",
     summaryTime: "Time",
     summaryGuests: "Guests",
@@ -165,6 +169,9 @@ const texts = {
     requiredError: "Please complete all required fields.",
     nameError: "Enter your full name.",
     phoneError: "Enter a phone or WhatsApp number so we can confirm your table.",
+    emailError: "Enter a valid email address, or leave the field empty.",
+    successNextBodyEmail:
+      "We will review your request and email you as soon as it is confirmed. We may also contact you by phone or WhatsApp.",
     fullyBooked: "Fully booked",
     slotTaken: "That time is no longer available. Please go back and choose another time.",
     previousMonth: "Previous month",
@@ -186,7 +193,7 @@ const texts = {
     fullName: "Nome completo",
     phone: "Telefone ou WhatsApp",
     email: "Email",
-    emailHint: "opcional",
+    emailHint: "opcional, para confirmação imediata",
     otherInfo: "Algo que devamos saber?",
     guestsLabel: "pessoas",
     guestOne: "pessoa",
@@ -197,7 +204,7 @@ const texts = {
     successSummaryTitle: "A sua reserva",
     successNextTitle: "O que acontece a seguir",
     successNextBody:
-      "Vamos rever o seu pedido e entrar em contacto em breve por WhatsApp ou por email para confirmar a reserva.",
+      "Vamos rever o seu pedido e entrar em contacto em breve por telefone ou WhatsApp para confirmar a reserva.",
     summaryDate: "Data",
     summaryTime: "Hora",
     summaryGuests: "Pessoas",
@@ -213,6 +220,9 @@ const texts = {
     requiredError: "Preencha todos os campos obrigatórios.",
     nameError: "Indique o seu nome completo.",
     phoneError: "Indique um telefone ou WhatsApp para podermos confirmar a mesa.",
+    emailError: "Indique um email válido ou deixe o campo vazio.",
+    successNextBodyEmail:
+      "Vamos rever o seu pedido e enviar-lhe um email assim que estiver confirmado. Também podemos contactá-lo por telefone ou WhatsApp.",
     fullyBooked: "Sem vagas neste dia",
     slotTaken: "Essa hora já não está disponível. Volte atrás e escolha outra hora.",
     previousMonth: "Mês anterior",
@@ -265,9 +275,10 @@ export default function ReserveFlow() {
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [successSummary, setSuccessSummary] = useState<SuccessReservationSummary>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState({ name: false, phone: false });
+  const [fieldErrors, setFieldErrors] = useState({ name: false, phone: false, email: false });
   const nameInputRef = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
 
   const todayIso = getLisbonTodayIso();
   const calendarMonthDate = useMemo(() => {
@@ -435,10 +446,11 @@ export default function ReserveFlow() {
     }
     const nameMissing = !fullName.trim();
     const phoneMissing = !phone.trim();
-    if (nameMissing || phoneMissing) {
-      setFieldErrors({ name: nameMissing, phone: phoneMissing });
+    const emailInvalid = Boolean(email.trim()) && !isValidEmail(email);
+    if (nameMissing || phoneMissing || emailInvalid) {
+      setFieldErrors({ name: nameMissing, phone: phoneMissing, email: emailInvalid });
       setMessage("");
-      (nameMissing ? nameInputRef : phoneInputRef).current?.focus();
+      (nameMissing ? nameInputRef : phoneMissing ? phoneInputRef : emailInputRef).current?.focus();
       return;
     }
     if (!selectedGuests) {
@@ -473,6 +485,9 @@ export default function ReserveFlow() {
             message: t.slotTaken,
             variant: "full",
           });
+        } else if (json.code === "invalid_email") {
+          setFieldErrors((prev) => ({ ...prev, email: true }));
+          emailInputRef.current?.focus();
         } else {
           setMessage(json.error ?? t.requiredError);
         }
@@ -485,6 +500,7 @@ export default function ReserveFlow() {
         time: selectedTime,
         guests: selectedGuests,
         phone: phone.trim(),
+        hasEmail: Boolean(email.trim()),
       });
       setSelectedDate("");
       setAvailableSlots([]);
@@ -495,7 +511,7 @@ export default function ReserveFlow() {
       setEmail("");
       setOtherInfo("");
       setMessage("");
-      setFieldErrors({ name: false, phone: false });
+      setFieldErrors({ name: false, phone: false, email: false });
       setCurrentStep(1);
       setIsSuccessModalOpen(true);
     } catch {
@@ -867,9 +883,20 @@ export default function ReserveFlow() {
                     type="email"
                     inputMode="email"
                     autoComplete="email"
+                    ref={emailInputRef}
+                    aria-invalid={fieldErrors.email}
+                    aria-describedby={fieldErrors.email ? "reserve-email-error" : undefined}
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      setFieldErrors((prev) => ({ ...prev, email: false }));
+                    }}
                   />
+                  {fieldErrors.email ? (
+                    <p id="reserve-email-error" className="reserve-field-error">
+                      {t.emailError}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="reserve-field">
                   <label htmlFor="reserve-other">{t.otherInfo}</label>
@@ -1006,7 +1033,7 @@ export default function ReserveFlow() {
                     </div>
                     <div className="reserve-success-block">
                       <h3>{t.successNextTitle}</h3>
-                      <p className="reserve-note">{t.successNextBody}</p>
+                      <p className="reserve-note">{successSummary?.hasEmail ? t.successNextBodyEmail : t.successNextBody}</p>
                     </div>
                   </>
                 ) : null}

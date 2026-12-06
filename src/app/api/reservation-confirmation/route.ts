@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { confirmReservation, isConfirmKind } from "@/lib/reservation-confirm-flow";
+import { verifyReservationConfirmToken } from "@/lib/reservation-confirmation";
+import { notifyGuestConfirmed } from "@/lib/reservation-guest-confirmation";
 
 const noStore = { "Cache-Control": "no-store" };
 
@@ -19,6 +21,15 @@ export async function POST(request: Request) {
   }
 
   const result = await confirmReservation(kind, token);
+
+  // Tell the guest after the response is sent; it never delays or fails the confirmation.
+  if (kind === "v2" && result.state === "confirmed") {
+    const id = verifyReservationConfirmToken(token);
+    if (id) {
+      after(() => notifyGuestConfirmed(id));
+    }
+  }
+
   return NextResponse.json(result, {
     status: result.state === "error" ? 500 : 200,
     headers: noStore,

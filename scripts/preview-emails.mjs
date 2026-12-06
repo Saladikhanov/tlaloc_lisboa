@@ -3,7 +3,7 @@
 // Node strips the TypeScript types, so this loads src/lib/email-templates.ts directly.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildGuestEmail, buildStaffEmail } from "../src/lib/email-templates.ts";
+import { buildGuestConfirmedEmail, buildGuestEmail, buildStaffEmail } from "../src/lib/email-templates.ts";
 
 const outDir = process.argv[2];
 const baseUrl = process.argv[3] ?? "https://tlaloc-restaurant.pt";
@@ -36,6 +36,9 @@ const confirmUrl = `${baseUrl}/api/reservations-v2/confirm?token=abc123.17900000
 const variants = {
   "guest-en": buildGuestEmail({ ...sample, locale: "en" }),
   "guest-pt": buildGuestEmail({ ...sample, locale: "pt" }),
+  "confirmed-en": buildGuestConfirmedEmail({ ...sample, locale: "en" }),
+  "confirmed-pt": buildGuestConfirmedEmail({ ...sample, locale: "pt" }),
+  "confirmed-en-hostile": buildGuestConfirmedEmail({ ...hostile, locale: "en" }),
   "staff": buildStaffEmail({ ...sample, locale: "en", confirmUrl }),
   "guest-en-hostile": buildGuestEmail({ ...hostile, locale: "en" }),
   "staff-hostile": buildStaffEmail({ ...hostile, locale: "en", confirmUrl }),

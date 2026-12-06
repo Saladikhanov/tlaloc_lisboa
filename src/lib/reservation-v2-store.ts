@@ -1,4 +1,5 @@
 import type { ReservationV2 } from "@prisma/client";
+import { isValidEmail } from "@/lib/email-validation";
 import { prisma } from "@/lib/prisma";
 import { syncRewardCodesForReservation } from "@/lib/reward-store";
 import type { ReservationV2Payload, ReservationV2Record } from "@/lib/types";
@@ -57,12 +58,17 @@ export const createReservationV2 = async (
     throw new Error("time must be HH:MM.");
   }
 
+  const email = normalizeOptionalString(payload.email);
+  if (email && !isValidEmail(email)) {
+    throw new Error("email is not valid.");
+  }
+
   const reservation = await getPrisma().reservationV2.create({
     data: {
       locale: payload.locale,
       fullName: normalizeString(payload.fullName, "fullName"),
       phone: normalizeString(payload.phone, "phone"),
-      email: normalizeOptionalString(payload.email) ?? null,
+      email: email ?? null,
       date,
       time,
       guests: normalizeString(payload.guests, "guests"),
@@ -72,6 +78,36 @@ export const createReservationV2 = async (
   });
 
   return toReservationV2Record(reservation);
+};
+
+// Once-only guard for the guest "confirmed" email: only the caller that flips the marker
+// from null gets the record back and may send. Release it if the send did not happen.
+export const claimGuestConfirmationEmail = async (
+  id: string,
+): Promise<ReservationV2Record | null> => {
+  const client = getPrisma();
+  const claimed = await client.reservationV2.updateMany({
+    where: {
+      id,
+      status: "confirmed",
+      archivedAt: null,
+      email: { not: null },
+      guestConfirmationEmailSentAt: null,
+    },
+    data: { guestConfirmationEmailSentAt: new Date() },
+  });
+  if (claimed.count === 0) {
+    return null;
+  }
+  const row = await client.reservationV2.findUnique({ where: { id } });
+  return row ? toReservationV2Record(row) : null;
+};
+
+export const releaseGuestConfirmationEmail = async (id: string): Promise<void> => {
+  await getPrisma().reservationV2.updateMany({
+    where: { id },
+    data: { guestConfirmationEmailSentAt: null },
+  });
 };
 
 export const listReservationsV2 = async (): Promise<ReservationV2Record[]> => {

@@ -2060,3 +2060,11 @@ html:has(.admin-app) {
 .admin-calendar-detail {
   min-height: 26rem;
 }
+
+/* Guest left no email: staff must contact them by phone (feature 006). Text, not colour alone. */
+.admin-reservation-noemail {
+  align-self: center;
+  font-size: 0.875rem;
+  color: var(--a-muted);
+  font-style: italic;
+}
