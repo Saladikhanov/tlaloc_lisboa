@@ -68,6 +68,19 @@ const multiline = (escaped: string): string => escaped.replace(/\r?\n/g, "<br>")
 
 const telDigits = (phone: string): string => phone.replace(/[^\d+]/g, "");
 
+const NBSP = "\u00A0";
+
+// Phone numbers are shown on one line: Portuguese numbers get readable groups
+// (+351 935 664 323), everything else keeps the guest's own spacing, and spaces become
+// non-breaking so mail apps never wrap the number in the middle.
+const formatPhone = (phone: string): string => {
+  const digits = telDigits(phone);
+  const pt = /^(?:\+|00)?351(\d{3})(\d{3})(\d{3})$/.exec(digits);
+  const local = /^(\d{3})(\d{3})(\d{3})$/.exec(digits);
+  const nice = pt ? `+351 ${pt[1]} ${pt[2]} ${pt[3]}` : local ? `${local[1]} ${local[2]} ${local[3]}` : phone;
+  return nice.replace(/ /g, NBSP);
+};
+
 const formatDate = (date: string, locale: EmailLocale): string => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) {
@@ -123,9 +136,9 @@ const copy = {
 
 const STREET = "R. do Cruzeiro 1";
 
-type Row = { label: string; value: string; href?: string };
+type Row = { label: string; value: string; href?: string; nowrap?: boolean };
 
-const detailRows = (input: EmailReservation, locale: EmailLocale, linkPhone: boolean): Row[] => {
+const detailRows = (input: EmailReservation, locale: EmailLocale): Row[] => {
   const labels = copy[locale].labels;
   const notes = truncate(clean(input.notes), NOTES_MAX);
   const phone = clean(input.phone);
@@ -136,8 +149,10 @@ const detailRows = (input: EmailReservation, locale: EmailLocale, linkPhone: boo
     { label: labels.guests, value: clean(input.guests) || "-" },
     {
       label: labels.phone,
-      value: phone || "-",
-      href: linkPhone && telDigits(phone) ? `tel:${telDigits(phone)}` : undefined,
+      value: phone ? formatPhone(phone) : "-",
+      // Always a tel link so mail apps do not auto-detect and re-wrap the number themselves.
+      href: telDigits(phone) ? `tel:${telDigits(phone)}` : undefined,
+      nowrap: true,
     },
   ];
   if (notes) {
@@ -152,16 +167,17 @@ const detailsHtml = (rows: Row[]): string => {
       const border = index === rows.length - 1 ? "" : `border-bottom:1px solid ${C.hair};`;
       const value = multiline(escapeHtml(row.value));
       const cell = row.href
-        ? `<a class="lnk" href="${escapeHtml(row.href)}" style="color:${C.teal};text-decoration:underline;">${value}</a>`
+        ? `<a class="lnk" href="${escapeHtml(row.href)}" style="color:${C.teal};text-decoration:underline;white-space:nowrap;">${value}</a>`
         : value;
+      const wrap = row.nowrap ? "white-space:nowrap;" : "word-break:break-word;";
       return `<tr>
 <td class="hair t-muted" valign="top" width="112" style="${border}padding:12px 12px 12px 0;font:400 14px/20px ${FONT};color:${C.muted};">${escapeHtml(row.label)}</td>
-<td class="hair t-text" valign="top" style="${border}padding:12px 0;font:400 16px/22px ${FONT};color:${C.teal};word-break:break-word;">${cell}</td>
+<td class="hair t-text" valign="top" style="${border}padding:12px 0;font:400 16px/22px ${FONT};color:${C.teal};${wrap}">${cell}</td>
 </tr>`;
     })
     .join("\n");
 
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="rule" style="border-top:2px solid ${C.teal};">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="rule" style="border-top:2px solid ${C.teal};table-layout:fixed;">
 ${body}
 </table>`;
 };
@@ -249,7 +265,7 @@ const detailsText = (rows: Row[]): string =>
 export const buildGuestEmail = (input: EmailReservation): BuiltEmail => {
   const locale = input.locale;
   const t = copy[locale];
-  const rows = detailRows(input, locale, false);
+  const rows = detailRows(input, locale);
   const dateLabel = formatDate(clean(input.date), locale);
   const name = clean(input.greetingName) || clean(input.fullName);
 
@@ -285,7 +301,7 @@ export const buildGuestConfirmedEmail = (input: EmailReservation): BuiltEmail =>
   const locale = input.locale;
   const t = copy[locale];
   const c = t.confirmed;
-  const rows = detailRows(input, locale, false);
+  const rows = detailRows(input, locale);
   const dateLabel = formatDate(clean(input.date), locale);
   const name = clean(input.greetingName) || clean(input.fullName);
 
@@ -319,7 +335,7 @@ ${detailsHtml(rows)}`;
 
 export const buildStaffEmail = (input: StaffEmailInput): BuiltEmail => {
   const locale: EmailLocale = "en";
-  const rows = detailRows(input, locale, true);
+  const rows = detailRows(input, locale);
   const dateLabel = formatDate(clean(input.date), locale);
   const confirm = escapeHtml(input.confirmUrl);
   const headline = "New reservation request";
