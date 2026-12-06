@@ -23,7 +23,7 @@ function safeEqual(value: string, expected: string): boolean {
   return timingSafeEqual(a, b);
 }
 
-function resolveAppBaseUrl(): string {
+export function resolveAppBaseUrl(): string {
   const candidate =
     process.env.APP_BASE_URL ??
     process.env.NEXT_PUBLIC_APP_URL ??

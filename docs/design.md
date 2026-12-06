@@ -109,3 +109,21 @@ contract is `specs/002-admin-redesign/contracts/admin-ui-contract.md`.
   instances after a deploy and holds a function open, which uses compute memory. Each booking
   alerts once.
 - **Dialogs:** use `AdminDialog` (focus moves in, Tab wraps, Escape closes, focus returns).
+
+## Emails (feature 004)
+Reservation emails (guest "received" in en/pt, staff "new request" with a Confirm button) follow the
+public site, adapted to what mail clients can do. Source: `src/lib/email-templates.ts`; preview with
+`node scripts/preview-emails.mjs <dir>`.
+- **Look:** teal header band with the mascot (48px circle) and the Tláloc name, paper card on a
+  `--paper-2` page, hairline detail rows under a 2px teal rule, teal footer with address, phone and site.
+  Square content, 2px button radius, chile Confirm button, no gradients, emoji or shadows.
+- **Type:** a system sans-serif (Helvetica Neue, Helvetica, Arial). Bricolage Grotesque and Figtree are
+  not reliably loaded in mail apps, so the hierarchy (bold 26px headline, 16px body, 14px muted labels)
+  carries the identity instead.
+- **Dark mode:** `prefers-color-scheme: dark` swaps to a teal page, `--teal-mid` card and paper text; the
+  button stays chile; links turn lime. Pairs are checked in `scripts/check-contrast.mjs`.
+- **Logo:** `icon-192.png` from the public site URL (PNG, since WebP is not safe in mail). It cannot load
+  from localhost; the "Tláloc" text beside it keeps the header branded when images are blocked.
+- **Dates** are written out in the guest's language (for example "sábado, 19 de dezembro de 2026").
+- **Safety:** every guest-supplied value is HTML-escaped and notes are cut at 500 characters. Sending is
+  best-effort: a failure is logged as `[email] failed: ...` and never fails the booking.

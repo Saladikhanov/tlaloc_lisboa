@@ -3,7 +3,15 @@ import type { Locale, ReservationRecord, ReservationV2Record } from "@/lib/types
 import {
   createReservationConfirmUrl,
   createReservationV2ConfirmUrl,
+  resolveAppBaseUrl,
 } from "@/lib/reservation-confirmation";
+import { LANDLINE_DISPLAY, LANDLINE_TEL } from "@/lib/contact";
+import {
+  buildGuestEmail,
+  buildStaffEmail,
+  type BuiltEmail,
+  type EmailReservation,
+} from "@/lib/email-templates";
 
 type NotificationStatus = {
   channel: "email" | "whatsapp" | "telegram";
@@ -13,65 +21,35 @@ type NotificationStatus = {
 
 const isPt = (locale: Locale): boolean => locale === "pt";
 
-const reservationSummary = (
-  reservation: ReservationRecord,
-  locale: Locale,
-): string => {
-  if (isPt(locale)) {
-    return [
-      `Nome: ${reservation.firstName} ${reservation.lastName}`,
-      `Data: ${reservation.date}`,
-      `Hora: ${reservation.time}`,
-      `Convidados: ${reservation.guests}`,
-      `Telefone: ${reservation.phone}`,
-      `Email: ${reservation.email}`,
-      `Ocasião: ${reservation.occasion ?? "-"}`,
-      `Notas: ${reservation.notes ?? "-"}`,
-    ].join("\n");
-  }
+const EMAIL_CONTACT = { phoneDisplay: LANDLINE_DISPLAY, phoneTel: LANDLINE_TEL };
 
-  return [
-    `Name: ${reservation.firstName} ${reservation.lastName}`,
-    `Date: ${reservation.date}`,
-    `Time: ${reservation.time}`,
-    `Guests: ${reservation.guests}`,
-    `Phone: ${reservation.phone}`,
-    `Email: ${reservation.email}`,
-    `Occasion: ${reservation.occasion ?? "-"}`,
-    `Notes: ${reservation.notes ?? "-"}`,
-  ].join("\n");
-};
+const toEmailReservation = (reservation: ReservationRecord): EmailReservation => ({
+  locale: reservation.locale,
+  greetingName: reservation.firstName,
+  fullName: `${reservation.firstName} ${reservation.lastName}`.trim(),
+  date: reservation.date,
+  time: reservation.time,
+  guests: String(reservation.guests),
+  phone: reservation.phone,
+  notes: [reservation.occasion, reservation.notes].filter(Boolean).join(" / "),
+  baseUrl: resolveAppBaseUrl(),
+  contact: EMAIL_CONTACT,
+});
 
-const reservationV2Summary = (
-  reservation: ReservationV2Record,
-  locale: Locale,
-): string => {
-  if (isPt(locale)) {
-    return [
-      `Nome: ${reservation.fullName}`,
-      `Data: ${reservation.date}`,
-      `Hora: ${reservation.time}`,
-      `Convidados: ${reservation.guests}`,
-      `Telefone: ${reservation.phone}`,
-      `Email: ${reservation.email ?? "-"}`,
-      `Informações: ${reservation.otherInfo ?? "-"}`,
-    ].join("\n");
-  }
+const toEmailReservationV2 = (reservation: ReservationV2Record): EmailReservation => ({
+  locale: reservation.locale,
+  greetingName: reservation.fullName,
+  fullName: reservation.fullName,
+  date: reservation.date,
+  time: reservation.time,
+  guests: String(reservation.guests),
+  phone: reservation.phone,
+  notes: reservation.otherInfo,
+  baseUrl: resolveAppBaseUrl(),
+  contact: EMAIL_CONTACT,
+});
 
-  return [
-    `Name: ${reservation.fullName}`,
-    `Date: ${reservation.date}`,
-    `Time: ${reservation.time}`,
-    `Guests: ${reservation.guests}`,
-    `Phone: ${reservation.phone}`,
-    `Email: ${reservation.email ?? "-"}`,
-    `Other info: ${reservation.otherInfo ?? "-"}`,
-  ].join("\n");
-};
-
-export const sendReservationEmails = async (
-  reservation: ReservationRecord,
-): Promise<NotificationStatus> => {
+const readSmtpConfig = () => {
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT ?? "587");
   const user = process.env.SMTP_USER;
@@ -80,65 +58,92 @@ export const sendReservationEmails = async (
   const notifyTo = process.env.RESERVATION_NOTIFY_EMAIL;
 
   if (!host || !user || !pass || !from || !notifyTo) {
-    return {
-      channel: "email",
-      sent: false,
-      reason:
-        "Missing SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM/RESERVATION_NOTIFY_EMAIL.",
-    };
+    return null;
   }
 
-  const transporter = nodemailer.createTransport({
+  return {
     host,
     port,
-    secure: port === 465,
-    auth: { user, pass },
-  });
-
-  const locale = reservation.locale;
-  const subjectGuest = isPt(locale)
-    ? "Reserva recebida - Tláloc Restaurant"
-    : "Reservation received - Tláloc Restaurant";
-  const guestText = isPt(locale)
-    ? `Ola ${reservation.firstName},\n\nRecebemos o seu pedido de reserva. Em breve entraremos em contacto para confirmar.\n\n${reservationSummary(reservation, locale)}`
-    : `Hi ${reservation.firstName},\n\nWe received your reservation request. We will confirm it shortly.\n\n${reservationSummary(reservation, locale)}`;
-
-  const subjectTeam = "New reservation request";
-  const confirmUrl = createReservationConfirmUrl(reservation.id);
-  const teamText = `${reservationSummary(
-    reservation,
-    "en",
-  )}\n\nConfirm reservation:\n${confirmUrl}`;
-  const teamHtml = `
-    <p><strong>New reservation request</strong></p>
-    <pre style="font-family:inherit;white-space:pre-wrap;line-height:1.5">${reservationSummary(
-      reservation,
-      "en",
-    )}</pre>
-    <p>
-      <a href="${confirmUrl}" style="display:inline-block;padding:10px 14px;background:#f5a623;color:#130800;text-decoration:none;border-radius:8px;font-weight:700">
-        Confirm reservation
-      </a>
-    </p>
-    <p style="font-size:12px;opacity:.8">If the button doesn't work, open this URL:<br/>${confirmUrl}</p>
-  `;
-
-  await transporter.sendMail({
+    user,
+    pass,
     from,
-    to: reservation.email,
-    subject: subjectGuest,
-    text: guestText,
-  });
+    notifyTo,
+  };
+};
 
-  await transporter.sendMail({
-    from,
-    to: notifyTo,
-    subject: subjectTeam,
-    text: teamText,
-    html: teamHtml,
-  });
+const MISSING_SMTP_REASON =
+  "Missing SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM/RESERVATION_NOTIFY_EMAIL.";
 
-  return { channel: "email", sent: true };
+// Best-effort: never throws. Guest and staff emails go out together, and a failure of
+// either is logged and reported as "not sent" without affecting the saved reservation.
+const deliverReservationEmails = async (
+  guest: { to?: string; mail: BuiltEmail },
+  staff: BuiltEmail,
+): Promise<NotificationStatus> => {
+  const config = readSmtpConfig();
+  if (!config) {
+    return { channel: "email", sent: false, reason: MISSING_SMTP_REASON };
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: config.host,
+      port: config.port,
+      secure: config.port === 465,
+      auth: { user: config.user, pass: config.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
+
+    const jobs: Promise<unknown>[] = [
+      transporter.sendMail({
+        from: config.from,
+        to: config.notifyTo,
+        subject: staff.subject,
+        text: staff.text,
+        html: staff.html,
+      }),
+    ];
+    if (guest.to) {
+      jobs.push(
+        transporter.sendMail({
+          from: config.from,
+          to: guest.to,
+          subject: guest.mail.subject,
+          text: guest.mail.text,
+          html: guest.mail.html,
+        }),
+      );
+    }
+
+    const results = await Promise.allSettled(jobs);
+    const failed = results.filter(
+      (result): result is PromiseRejectedResult => result.status === "rejected",
+    );
+    if (failed.length > 0) {
+      const first = failed[0].reason;
+      const reason = (first instanceof Error ? first.message : "Unknown email error").slice(0, 160);
+      console.warn(`[email] failed: ${reason}`);
+      return { channel: "email", sent: false, reason };
+    }
+
+    return { channel: "email", sent: true };
+  } catch (error) {
+    const reason = (error instanceof Error ? error.message : "Unknown email error").slice(0, 160);
+    console.warn(`[email] failed: ${reason}`);
+    return { channel: "email", sent: false, reason };
+  }
+};
+
+export const sendReservationEmails = async (
+  reservation: ReservationRecord,
+): Promise<NotificationStatus> => {
+  const input = toEmailReservation(reservation);
+  return deliverReservationEmails(
+    { to: reservation.email?.trim() || undefined, mail: buildGuestEmail(input) },
+    buildStaffEmail({ ...input, locale: "en", confirmUrl: createReservationConfirmUrl(reservation.id) }),
+  );
 };
 
 const sendTwilioWhatsApp = async (
@@ -227,58 +232,15 @@ export const sendReservationWhatsApp = async (
 export const sendReservationV2Emails = async (
   reservation: ReservationV2Record,
 ): Promise<NotificationStatus> => {
-  const host = process.env.SMTP_HOST;
-  const port = Number(process.env.SMTP_PORT ?? "587");
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  const from = process.env.SMTP_FROM ?? user;
-  const notifyTo = process.env.RESERVATION_NOTIFY_EMAIL;
-
-  if (!host || !user || !pass || !from || !notifyTo) {
-    return {
-      channel: "email",
-      sent: false,
-      reason:
-        "Missing SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM/RESERVATION_NOTIFY_EMAIL.",
-    };
-  }
-
-  const transporter = nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465,
-    auth: { user, pass },
-  });
-
-  const locale = reservation.locale;
-  const subjectGuest = isPt(locale)
-    ? "Reserva recebida - Tláloc Restaurant"
-    : "Reservation received - Tláloc Restaurant";
-  const guestText = isPt(locale)
-    ? `Ola ${reservation.fullName},\n\nRecebemos o seu pedido de reserva. Em breve entraremos em contacto para confirmar.\n\n${reservationV2Summary(reservation, locale)}`
-    : `Hi ${reservation.fullName},\n\nWe received your reservation request. We will confirm it shortly.\n\n${reservationV2Summary(reservation, locale)}`;
-
-  const subjectTeam = "New reservation request";
-  const teamText = reservationV2Summary(reservation, "en");
-
-  if (reservation.email) {
-    await transporter.sendMail({
-      from,
-      to: reservation.email,
-      subject: subjectGuest,
-      text: guestText,
-    });
-  }
-
-  await transporter.sendMail({
-    from,
-    to: notifyTo,
-    subject: subjectTeam,
-    text: teamText,
-    html: `<pre style="font-family:inherit;white-space:pre-wrap;line-height:1.5">${teamText}</pre>`,
-  });
-
-  return { channel: "email", sent: true };
+  const input = toEmailReservationV2(reservation);
+  return deliverReservationEmails(
+    { to: reservation.email?.trim() || undefined, mail: buildGuestEmail(input) },
+    buildStaffEmail({
+      ...input,
+      locale: "en",
+      confirmUrl: createReservationV2ConfirmUrl(reservation.id),
+    }),
+  );
 };
 
 export const sendReservationV2WhatsApp = async (
