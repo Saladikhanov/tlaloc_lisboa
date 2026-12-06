@@ -152,7 +152,9 @@ export default function AdminReservationCard<R extends CardReservation>({
           >
             {reservation.email}
           </a>
-        ) : null}
+        ) : (
+          <span className="admin-reservation-noemail">No email, contact by phone</span>
+        )}
       </div>
 
       {reward ? (

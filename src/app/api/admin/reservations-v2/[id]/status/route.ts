@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { isAdminRequestAuthenticated } from "@/lib/admin-request";
+import { notifyGuestConfirmed } from "@/lib/reservation-guest-confirmation";
 import { updateReservationV2Status } from "@/lib/reservation-v2-store";
 
 type Payload = {
@@ -24,6 +25,9 @@ export async function PATCH(
 
   try {
     const reservation = await updateReservationV2Status(id, status);
+    if (status === "confirmed") {
+      after(() => notifyGuestConfirmed(id));
+    }
     return NextResponse.json({ data: reservation });
   } catch {
     return NextResponse.json(

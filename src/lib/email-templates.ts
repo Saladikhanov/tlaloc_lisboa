@@ -95,6 +95,12 @@ const copy = {
     preheader: (date: string, time: string) =>
       `Your request for ${date} at ${time} is in. We will confirm it shortly.`,
     labels: { name: "Name", date: "Date", time: "Time", guests: "Guests", phone: "Phone", notes: "Notes" },
+    confirmed: {
+      subject: "Reservation confirmed - Tláloc Restaurant",
+      headline: "Your reservation is confirmed",
+      body: "We look forward to seeing you. If you need to change or cancel, please call us.",
+      preheader: (date: string, time: string) => `Your table is confirmed for ${date} at ${time}.`,
+    },
     area: "Alcântara, Lisbon",
   },
   pt: {
@@ -105,6 +111,12 @@ const copy = {
     preheader: (date: string, time: string) =>
       `O seu pedido para ${date} às ${time} foi recebido. Vamos confirmar em breve.`,
     labels: { name: "Nome", date: "Data", time: "Hora", guests: "Convidados", phone: "Telefone", notes: "Notas" },
+    confirmed: {
+      subject: "Reserva confirmada - Tláloc Restaurant",
+      headline: "A sua reserva está confirmada",
+      body: "Esperamos por si. Se precisar de alterar ou cancelar, ligue-nos.",
+      preheader: (date: string, time: string) => `A sua mesa está confirmada para ${date} às ${time}.`,
+    },
     area: "Alcântara, Lisboa",
   },
 } as const;
@@ -267,6 +279,42 @@ ${detailsHtml(rows)}`;
   ].join("\n");
 
   return { subject: t.subject, html, text };
+};
+
+export const buildGuestConfirmedEmail = (input: EmailReservation): BuiltEmail => {
+  const locale = input.locale;
+  const t = copy[locale];
+  const c = t.confirmed;
+  const rows = detailRows(input, locale, false);
+  const dateLabel = formatDate(clean(input.date), locale);
+  const name = clean(input.greetingName) || clean(input.fullName);
+
+  const content = `<p class="t-text" style="margin:0 0 20px 0;font:400 16px/24px ${FONT};color:${C.teal};">${escapeHtml(t.greeting(name))}</p>
+<h1 class="t-text" style="margin:0 0 12px 0;font:700 26px/32px ${FONT};color:${C.teal};letter-spacing:-0.01em;">${escapeHtml(c.headline)}</h1>
+<p class="t-text" style="margin:0 0 28px 0;font:400 16px/24px ${FONT};color:${C.teal};">${escapeHtml(c.body)}</p>
+${detailsHtml(rows)}`;
+
+  const html = shell({
+    locale,
+    title: c.headline,
+    preheader: c.preheader(dateLabel, clean(input.time)),
+    baseUrl: input.baseUrl,
+    content,
+    contact: input.contact,
+  });
+
+  const text = [
+    t.greeting(name),
+    "",
+    c.headline,
+    c.body,
+    "",
+    detailsText(rows),
+    "",
+    footerText(locale, input),
+  ].join("\n");
+
+  return { subject: c.subject, html, text };
 };
 
 export const buildStaffEmail = (input: StaffEmailInput): BuiltEmail => {

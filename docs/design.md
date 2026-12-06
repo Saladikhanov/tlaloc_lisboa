@@ -138,3 +138,9 @@ Telegram message. Opening it never changes the booking; the button on the page d
 - **Other states** (already confirmed, invalid or expired, not found, cancelled, no-show, archived,
   error with Try again) use the same quiet layout and say what happened and what to do next.
 - Token in the path (not the query) so the language switch keeps it; `noindex`, no referrer, generic head.
+
+## Guest confirmation email (feature 006)
+
+- The guest gets a "Reservation confirmed" email (en/pt by booking language) the first time a reservation becomes confirmed, from the staff confirmation page or the admin status buttons. It reuses the feature 004 layout and palette; there is no button, only the details and the restaurant contact in the footer.
+- The email field on the booking form stays optional, with a benefit hint ("optional, for an instant confirmation"). Staff see "No email, contact by phone" on the confirmation page and on the admin reservation card when there is none (text, never colour alone).
+- Once per reservation: `guestConfirmationEmailSentAt` is claimed atomically before sending and released if the send fails. Sending runs after the response and never affects the confirmation.

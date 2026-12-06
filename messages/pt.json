@@ -131,7 +131,10 @@
       "time": "Hora",
       "guests": "Convidados",
       "phone": "Telefone",
-      "notes": "Notas"
-    }
+      "notes": "Notas",
+      "email": "Email do cliente"
+    },
+    "emailYes": "Será enviado um email de confirmação",
+    "emailNo": "Sem email, contactar por telefone"
   }
 }

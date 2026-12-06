@@ -131,7 +131,10 @@
       "time": "Time",
       "guests": "Guests",
       "phone": "Phone",
-      "notes": "Notes"
-    }
+      "notes": "Notes",
+      "email": "Guest email"
+    },
+    "emailYes": "Confirmation email will be sent",
+    "emailNo": "No email, contact by phone"
   }
 }

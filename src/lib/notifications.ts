@@ -7,6 +7,7 @@ import {
 } from "@/lib/reservation-confirmation";
 import { LANDLINE_DISPLAY, LANDLINE_TEL } from "@/lib/contact";
 import {
+  buildGuestConfirmedEmail,
   buildGuestEmail,
   buildStaffEmail,
   type BuiltEmail,
@@ -413,6 +414,47 @@ export const sendReservationV2Telegram = (
     }),
     createReservationV2ConfirmUrl(reservation.id),
   );
+
+// Guest-only "reservation confirmed" email. Best-effort: never throws, and the log line
+// carries no address or secret.
+export const sendGuestConfirmedEmail = async (
+  reservation: ReservationV2Record,
+): Promise<NotificationStatus> => {
+  const to = reservation.email?.trim();
+  if (!to) {
+    return { channel: "email", sent: false, reason: "No guest email." };
+  }
+
+  const config = readSmtpConfig();
+  if (!config) {
+    return { channel: "email", sent: false, reason: MISSING_SMTP_REASON };
+  }
+
+  try {
+    const mail = buildGuestConfirmedEmail(toEmailReservationV2(reservation));
+    const transporter = nodemailer.createTransport({
+      host: config.host,
+      port: config.port,
+      secure: config.port === 465,
+      auth: { user: config.user, pass: config.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
+    await transporter.sendMail({
+      from: config.from,
+      to,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+    });
+    return { channel: "email", sent: true };
+  } catch (error) {
+    const reason = (error instanceof Error ? error.message : "Unknown email error").slice(0, 160);
+    console.warn(`[email] confirmation failed: ${reason}`);
+    return { channel: "email", sent: false, reason };
+  }
+};
 
 export const sendReservationRequestEmails = sendReservationV2Emails;
 export const sendReservationRequestWhatsApp = sendReservationV2WhatsApp;

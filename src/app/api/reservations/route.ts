@@ -9,6 +9,7 @@ import {
   sendReservationTelegram,
 } from "@/lib/notifications";
 import type { ReservationPayload, ReservationRequestPayload } from "@/lib/types";
+import { isValidEmail } from "@/lib/email-validation";
 import { isAdminRequestAuthenticated } from "@/lib/admin-request";
 import { getReservationBlockingClosure } from "@/lib/reservation-closure-store";
 import { listAvailableReservationSlots } from "@/lib/reservation-request-availability";
@@ -68,6 +69,14 @@ export async function POST(request: Request) {
 
     if (payload.locale !== "en" && payload.locale !== "pt") {
       return NextResponse.json({ error: "locale must be 'en' or 'pt'" }, { status: 400 });
+    }
+
+    if (typeof payload.email === "string" && payload.email.trim() && !isValidEmail(payload.email)) {
+      const errorMessage =
+        payload.locale === "pt"
+          ? "Indique um email válido ou deixe o campo vazio."
+          : "Enter a valid email or leave the field empty.";
+      return NextResponse.json({ error: errorMessage, code: "invalid_email" }, { status: 400 });
     }
 
     const availableSlots = await listAvailableReservationSlots(payload.date as string);
