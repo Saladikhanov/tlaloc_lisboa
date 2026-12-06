@@ -406,7 +406,6 @@ export default function AdminMessageUsage() {
   const split = splitParts(data.baseFeeBreakdown);
   // Only read inside the developer form, where `form` is set.
   const sums = (form ? pricingSummaries(form) : {}) as ReturnType<typeof pricingSummaries>;
-  const isCurrent = data.periods[0]?.id === data.period.id;
   const noData = data.channels.every((channel) => channel.billable === 0 && channel.tests === 0);
 
   return (
@@ -492,7 +491,7 @@ export default function AdminMessageUsage() {
           </tfoot>
         </table>
         <details className="admin-usage-covers" open>
-          <summary>What the base fee covers</summary>
+          <summary>What the base fee covers (per month)</summary>
           {(() => {
             const parts = split;
             const total = parts.reduce((sum, part) => sum + part.cents, 0);
@@ -532,7 +531,6 @@ export default function AdminMessageUsage() {
                     {item.label}
                   </strong>
                   <span className="admin-usage-amount">{euros(item.monthly)}</span>
-                  <span className="admin-usage-unit">per month</span>
                 </span>
                 <span className="admin-usage-note">
                   {item.description}
@@ -554,7 +552,6 @@ export default function AdminMessageUsage() {
                   <span className="admin-usage-amount">
                     {euros(data.baseFeeBreakdown.remainder)}
                   </span>
-                  <span className="admin-usage-unit">per month</span>
                 </span>
                 <span className="admin-usage-note">{data.baseFeeBreakdown.remainderDescription}</span>
               </li>
@@ -566,11 +563,9 @@ export default function AdminMessageUsage() {
             From {data.upcomingFee.fromLabel} the base platform fee is {euros(data.upcomingFee.baseFee)}.
           </p>
         ) : null}
-        <p className="admin-usage-note">
-          Test messages are never charged.
-          {isCurrent ? " This period is still running." : ""}
-          {!data.charged ? " Message costs are not added to the total." : ""}
-        </p>
+        {!data.charged ? (
+          <p className="admin-usage-note">Message costs are not added to the total.</p>
+        ) : null}
         <div className="admin-usage-pay">
           <p className="admin-usage-status" data-status={data.invoice.status}>
             {data.invoice.status === "paid"
@@ -579,7 +574,7 @@ export default function AdminMessageUsage() {
                 }`
               : data.invoice.status === "unpaid"
                 ? `Unpaid: ${euros(data.invoice.amount)} to pay`
-                : "In progress. It can be marked paid once the period has ended."}
+                : "In progress."}
           </p>
           {isDeveloper && data.invoice.status !== "open" ? (
             <div className="admin-usage-actions admin-usage-noprint">
@@ -635,7 +630,7 @@ export default function AdminMessageUsage() {
           <h3 id="usage-extra">Extra charges, {data.period.label}</h3>
           <p className="admin-usage-note">
             One-off charges for this period, for example a new feature. They are added to the total and
-            the owner sees them as a line on the invoice.
+            the owner sees them as a line on the monthly summary.
             {data.invoice.status === "paid" ? " This period is marked paid, so mark it unpaid first to change them." : ""}
           </p>
           {data.extraCharges.length ? (
@@ -726,8 +721,7 @@ export default function AdminMessageUsage() {
               : `${eurosBig(data.setup.paid)} paid so far. ${eurosBig(data.setup.monthly)} of each month's fee goes toward it, counted from ${data.setup.fromLabel}. Paid off by ${data.setup.paidOffByLabel}.`}
           </p>
           <p className="admin-usage-note">
-            The balance goes down when a month’s fee is marked paid. It is part of the base fee, not an
-            extra charge.
+            The balance goes down when a month’s fee is marked paid.
           </p>
         </section>
       ) : null}
@@ -743,7 +737,7 @@ export default function AdminMessageUsage() {
                 <th scope="col" className="admin-usage-num">Guest: received</th>
                 <th scope="col" className="admin-usage-num">Guest: confirmed</th>
                 <th scope="col" className="admin-usage-num">Staff alerts</th>
-                <th scope="col" className="admin-usage-num">Charged</th>
+                <th scope="col" className="admin-usage-num">Total</th>
                 <th scope="col" className="admin-usage-num">Tests</th>
               </tr>
             </thead>
@@ -771,14 +765,15 @@ export default function AdminMessageUsage() {
               return ((email?.free ?? 0) + (email?.before ?? 0)).toLocaleString("en-GB");
             })()}{" "}of{" "}
             {data.pricing.emailFreeAllowance.toLocaleString("en-GB")} free emails used in this period. Only
-            emails beyond that are charged. This is the platform’s own count; the Resend dashboard shows the
-            official one.
+            emails beyond that are charged.
+            {isDeveloper
+              ? " This is the platform’s own count; the Resend dashboard shows the official one."
+              : ""}
           </p>
         ) : null}
         <p className="admin-usage-note">
-          A staff email to several addresses counts once per address. Only messages that were really
-          sent are counted. Tests are the “Send test” buttons and any booking made under the name
-          “Test”; they are never charged.
+          A staff email to several addresses counts once per address. Tests are the “Send test” buttons
+          and any booking made under the name “Test”; they are never charged.
         </p>
       </section>
 
