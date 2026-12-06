@@ -11,6 +11,7 @@ import { computeIsOpenNow } from "@/lib/working-hours-open-now";
 import { LANDLINE_DISPLAY, LANDLINE_TEL, getPublicEmail, whatsappDigits } from "@/lib/contact";
 import { listTutorialSettings } from "@/lib/tutorial-settings-store";
 import { listWorkingHours } from "@/lib/working-hours-store";
+import { buildOpeningHoursSpecification } from "@/lib/working-hours-schema";
 import { getSiteBaseUrl } from "@/lib/site-url";
 
 type Props = {
@@ -148,6 +149,7 @@ export default async function HomePage({ params }: Props) {
     ],
     hasMenu: `${base}/${activeLocale}/menu`,
     acceptsReservations: true,
+    openingHoursSpecification: buildOpeningHoursSpecification(schedule),
     potentialAction: {
       "@type": "ReserveAction",
       target: {
