@@ -65,10 +65,11 @@ export function verifyReservationConfirmToken(token?: string): string | null {
 
 export function createReservationConfirmUrl(reservationId: string): string {
   const token = createReservationConfirmToken(reservationId);
-  return `${resolveAppBaseUrl()}/api/reservations/confirm?token=${encodeURIComponent(token)}`;
+  // The token is a path segment so the language switch (which keeps the path) keeps it.
+  return `${resolveAppBaseUrl()}/en/confirm/v1/${encodeURIComponent(token)}`;
 }
 
 export function createReservationV2ConfirmUrl(reservationId: string): string {
   const token = createReservationConfirmToken(reservationId);
-  return `${resolveAppBaseUrl()}/api/reservations-v2/confirm?token=${encodeURIComponent(token)}`;
+  return `${resolveAppBaseUrl()}/en/confirm/v2/${encodeURIComponent(token)}`;
 }

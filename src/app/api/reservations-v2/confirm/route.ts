@@ -1,22 +1,11 @@
 import { NextResponse } from "next/server";
-import { verifyReservationConfirmToken } from "@/lib/reservation-confirmation";
-import { updateReservationV2Status } from "@/lib/reservation-v2-store";
 
+// Legacy link from alerts sent before the confirmation page existed.
+// It never changes a booking: it only leads to the page where staff press Confirm.
 export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const token = url.searchParams.get("token") ?? undefined;
-  const reservationId = verifyReservationConfirmToken(token);
-
-  if (!reservationId) {
-    return NextResponse.redirect(new URL("/en/reserve?confirm=invalid", request.url));
-  }
-
-  try {
-    const reservation = await updateReservationV2Status(reservationId, "confirmed");
-    return NextResponse.redirect(
-      new URL(`/${reservation.locale}/reserve?confirm=success`, request.url),
-    );
-  } catch {
-    return NextResponse.redirect(new URL("/en/reserve?confirm=error", request.url));
-  }
+  const token = new URL(request.url).searchParams.get("token") ?? "invalid";
+  return NextResponse.redirect(
+    new URL(`/en/confirm/v2/${encodeURIComponent(token)}`, request.url),
+    307,
+  );
 }
