@@ -414,10 +414,7 @@ export default function AdminMessageUsage() {
       <header className="admin-usage-head">
         <h2>Usage</h2>
         <p className="admin-usage-note">
-          Messages the platform sent for the restaurant, and what is added to the monthly invoice.
-          {data.firstRecordedAt
-            ? ` Counting started on ${formatDate(data.firstRecordedAt)}; earlier messages were not counted.`
-            : " Counting starts with the next message that is sent."}
+          Messages the platform sent for the restaurant, and what is added to the monthly summary.
         </p>
         {data.outstanding.periods.length > 0 ? (
           <p className="admin-usage-owed" role="status">
