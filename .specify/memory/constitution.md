@@ -27,9 +27,10 @@ environment variables and are never committed or logged; `.env.example` document
 variable.
 
 ### IV. Reservations Must Never Be Lost
-A valid reservation is persisted before any notification is attempted. Email (SMTP) and
-WhatsApp (Twilio) are best-effort: a missing config or provider failure is reported as
-"skipped"/"failed" and must not fail or roll back the booking. Availability is validated
+A valid reservation is persisted before any notification is attempted. Email (SMTP),
+Telegram (Bot API) and WhatsApp (Twilio) are best-effort: a missing config, a channel
+switched off in the admin, or a provider failure is reported as "skipped"/"failed" and must
+not fail or roll back the booking. Availability is validated
 server-side on submission; client-side checks are only a convenience.
 Times are interpreted in `Europe/Lisbon`.
 
@@ -64,7 +65,10 @@ abstraction without a stated need in the plan. Keep the project a single deploya
 
 - Next.js 16 (App Router), React 19, TypeScript (strict), `next-intl`, `framer-motion`.
 - PostgreSQL (Supabase) via Prisma 7 + `@prisma/adapter-pg`.
-- Notifications: Nodemailer (SMTP/Resend) and Twilio WhatsApp.
+- Notifications: Nodemailer (SMTP/Resend) for guest and staff emails, Telegram Bot API over
+  `fetch` for staff alerts with a Confirm button, and Twilio WhatsApp. Staff channels
+  (Telegram, email, in-app) are switched on or off in the admin Notifications tab; guest
+  emails are not affected by those switches.
 - Hosting: Vercel; non-canonical `*.vercel.app` hosts redirect to the canonical domain
   (see `middleware.ts`).
 - Admin live updates use server-sent events (`/api/admin/reservations/stream`).
@@ -87,4 +91,4 @@ This constitution supersedes ad-hoc practice. Amendments are made via
 `/speckit-constitution`, with a version bump and a note on what changed and why. Any
 deviation from a principle must be justified in the relevant plan's complexity section.
 
-**Version**: 1.3.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-10-31
+**Version**: 1.3.1 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-12-06
