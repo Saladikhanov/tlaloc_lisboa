@@ -79,6 +79,9 @@ Developer only (401, 403 as above). Body `{ "period": "2026-10-22", "paid": true
 ## Starting email count (feature addition)
 `pricing` also carries `emailStartCount` and `emailStartPeriod` (both null when unset); `PUT .../pricing` (developer only) accepts both (both or neither; both empty clears); `400` for a non-integer, negative or above 1000000 count, or a date that is not a period start for the saved billing day. Each `channels` entry has `before` (the starting count when the selected period is the start period, else 0; always 0 except email), and the email line shows used = `before` + `free`.
 
+## Monthly summary texts (feature addition)
+`pricing` also carries `documentIssuer` and `documentFooter` (string or null, returned to every admin because they are printed on the summary); `PUT .../pricing` (developer only) accepts both (optional, omitted = unchanged, empty string clears); `400` when the issuer is over 80 or the footer over 200 characters. Nothing is saved on error.
+
 ## DELETE /api/admin/message-usage (reset usage)
 Developer role only: no session `401`; normal admin `403 {"error":"Developer access required."}`.
 Body must be `{ "confirm": true }`; otherwise `400 {"error":"Confirmation required."}` and nothing is deleted.

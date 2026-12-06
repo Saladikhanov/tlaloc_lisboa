@@ -32,6 +32,8 @@ Billable = `kind <> 'test'`. Row cost (E4) = `recipients × unitPriceE4`.
 | emailFreeAllowance | Int | whole number 0 to 1000000, default 3000; the first this many email recipients in a billing period (by send time, tests excluded) are not charged |
 | emailStartCount | Int? | emails already sent before tracking, 0 to 1000000, set together with `emailStartPeriod` or both null |
 | emailStartPeriod | String? | period start date `YYYY-MM-DD` (a period start for the billing day); the count applies to that period only |
+| documentIssuer | String? | optional name printed at the top of the monthly summary, up to 80 characters, empty = null |
+| documentFooter | String? | optional note printed at the bottom of the monthly summary, up to 200 characters, empty = null |
 | emailPriceE4 | Int | >= 0, default 0 |
 | telegramPriceE4 | Int | >= 0, default 0 |
 | whatsappPriceE4 | Int | >= 0, default 0 |

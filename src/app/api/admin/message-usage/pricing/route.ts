@@ -31,6 +31,8 @@ export async function PUT(request: Request) {
       emailFreeAllowance: body.emailFreeAllowance,
       emailStartCount: body.emailStartCount,
       emailStartPeriod: body.emailStartPeriod,
+      documentIssuer: body.documentIssuer,
+      documentFooter: body.documentFooter,
       billingDay: body.billingDay,
       chargeMessages: body.chargeMessages,
       billingStart: body.billingStart,

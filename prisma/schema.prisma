@@ -245,6 +245,8 @@ model MessagePricing {
   emailFreeAllowance Int      @default(3000)
   emailStartCount    Int?
   emailStartPeriod   String?
+  documentIssuer     String?
+  documentFooter     String?
   emailPriceE4       Int      @default(0)
   telegramPriceE4    Int      @default(0)
   whatsappPriceE4    Int      @default(0)

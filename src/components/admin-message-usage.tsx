@@ -31,6 +31,8 @@ type Pricing = {
   emailFreeAllowance: number;
   emailStartCount: number | null;
   emailStartPeriod: string | null;
+  documentIssuer: string | null;
+  documentFooter: string | null;
   billingDay: number;
   chargeMessages: boolean;
   billingStart: string | null;
@@ -113,6 +115,66 @@ const splitParts = (breakdown: Summary["baseFeeBreakdown"]): SplitPart[] => {
     .filter((part) => part.cents > 0)
     .map((part, index) => ({ ...part, slot: index < 6 ? index + 1 : 0 }));
 };
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const periodStartLabel = (id: string) => {
+  const [year, month, day] = id.split("-").map(Number);
+  return `${day} ${MONTH_NAMES[month - 1]} ${year}`;
+};
+
+// Valid period starts for the billing day, from the launch month on, so a wrong date cannot be
+// picked. A saved value outside the list is kept as an option.
+const periodOptions = (billingDay: number | string, current: string | null) => {
+  const day = Number(billingDay);
+  const ids: string[] = [];
+  if (Number.isInteger(day) && day >= 1 && day <= 28) {
+    for (let index = 0; index < 72; index += 1) {
+      const month = 2 + index; // March 2026 onward
+      const year = 2026 + Math.floor(month / 12);
+      ids.push(`${year}-${String((month % 12) + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
+    }
+  }
+  if (current && !ids.includes(current)) {
+    ids.push(current);
+    ids.sort();
+  }
+  return [
+    <option key="none" value="">
+      Not set
+    </option>,
+    ...ids.map((id) => (
+      <option key={id} value={id}>
+        {periodStartLabel(id)}
+      </option>
+    )),
+  ];
+};
+
+const money = (amount: string | null) =>
+  amount === null || amount === ""
+    ? ""
+    : `€${Number(amount).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// One line per Pricing section, so the card reads as an overview and a section opens only to edit.
+const pricingSummaries = (form: Pricing) => ({
+  fee: `${money(form.baseFee)} per period, billing day ${form.billingDay}${
+    form.billingStart ? `, since ${periodStartLabel(form.billingStart)}` : ""
+  }${form.chargeMessages ? "" : ", message costs not added"}`,
+  scheduled:
+    form.nextBaseFee && form.nextBaseFeeFrom
+      ? `${money(form.nextBaseFee)} from ${periodStartLabel(form.nextBaseFeeFrom)}`
+      : "None",
+  setup:
+    form.setupPrice && form.setupMonthly && form.setupFrom
+      ? `${money(form.setupPrice)}, ${money(form.setupMonthly)} a month, from ${periodStartLabel(form.setupFrom)}`
+      : "Not set",
+  prices: `Email €${form.email}, Telegram €${form.telegram}, WhatsApp €${form.whatsapp}`,
+  emails: `${Number(form.emailFreeAllowance).toLocaleString("en-GB")} free per period${
+    form.emailStartCount !== null ? `, ${form.emailStartCount} already counted` : ""
+  }`,
+  printout: form.documentIssuer || form.documentFooter ? "Set" : "Empty",
+  covers: `${form.baseFeeItems.length} ${form.baseFeeItems.length === 1 ? "line" : "lines"}`,
+});
 
 const priceText = (channel: ChannelSummary) => {
   if (channel.unitPrices.length === 0) {
@@ -342,6 +404,8 @@ export default function AdminMessageUsage() {
 
   const isDeveloper = data.role === "developer";
   const split = splitParts(data.baseFeeBreakdown);
+  // Only read inside the developer form, where `form` is set.
+  const sums = (form ? pricingSummaries(form) : {}) as ReturnType<typeof pricingSummaries>;
   const isCurrent = data.periods[0]?.id === data.period.id;
   const noData = data.channels.every((channel) => channel.billable === 0 && channel.tests === 0);
 
@@ -377,8 +441,23 @@ export default function AdminMessageUsage() {
         </div>
       </header>
 
-      <section className="card admin-usage-card" aria-labelledby="usage-invoice">
-        <h3 id="usage-invoice">To invoice, {data.period.label}</h3>
+      <section className="card admin-usage-card admin-usage-printable" aria-labelledby="usage-invoice">
+        <div className="admin-usage-print-only">
+          {data.pricing.documentIssuer ? (
+            <p className="admin-usage-print-issuer">{data.pricing.documentIssuer}</p>
+          ) : null}
+          <p className="admin-usage-print-date">Printed {new Date().toLocaleDateString("en-GB")}</p>
+        </div>
+        <div className="admin-usage-card-head">
+          <h3 id="usage-invoice">Monthly summary, {data.period.label}</h3>
+          <button
+            type="button"
+            className="btn btn-secondary admin-usage-noprint"
+            onClick={() => window.print()}
+          >
+            Print or save as PDF
+          </button>
+        </div>
         <table className="admin-usage-table admin-usage-invoice">
           <tbody>
             <tr>
@@ -506,7 +585,7 @@ export default function AdminMessageUsage() {
                 : "In progress. It can be marked paid once the period has ended."}
           </p>
           {isDeveloper && data.invoice.status !== "open" ? (
-            <div className="admin-usage-actions">
+            <div className="admin-usage-actions admin-usage-noprint">
               {data.invoice.status === "unpaid" ? (
                 <>
                   <label className="admin-usage-note-field">
@@ -542,13 +621,16 @@ export default function AdminMessageUsage() {
           ) : null}
           {payMessage ? (
             <p
-              className={payMessage.ok ? "admin-usage-ok" : "admin-nc-error"}
+              className={`${payMessage.ok ? "admin-usage-ok" : "admin-nc-error"} admin-usage-noprint`}
               role={payMessage.ok ? "status" : "alert"}
             >
               {payMessage.text}
             </p>
           ) : null}
         </div>
+        {data.pricing.documentFooter ? (
+          <p className="admin-usage-print-only admin-usage-print-footer">{data.pricing.documentFooter}</p>
+        ) : null}
       </section>
 
       {isDeveloper ? (
@@ -707,123 +789,210 @@ export default function AdminMessageUsage() {
         <section className="card admin-usage-card" aria-labelledby="usage-pricing">
           <h3 id="usage-pricing">Pricing</h3>
           <p className="admin-usage-note">
-            Only you can see this form. A new price applies to messages sent from now on; messages
-            already sent keep their price. The base fee and billing day apply to every period as
-            saved.
+            Only you can see this form. Everything is saved together with the button at the bottom.
           </p>
-          <form className="admin-usage-form" onSubmit={savePricing}>
-            <label>
-              Base fee per period (€)
-              <input
-                inputMode="decimal"
-                value={form.baseFee}
-                onChange={(event) => setForm({ ...form, baseFee: event.target.value })}
-                required
-              />
-            </label>
-            <label>
-              Billing day (1 to 28)
-              <input
-                inputMode="numeric"
-                value={String(form.billingDay)}
-                onChange={(event) =>
-                  setForm({ ...form, billingDay: event.target.value as unknown as number })
-                }
-                required
-              />
-            </label>
-            <label>
-              Billing began with period starting
-              <input
-                type="date"
-                value={form.billingStart ?? ""}
-                onChange={(event) => setForm({ ...form, billingStart: event.target.value || null })}
-              />
-            </label>
-            <label>
-              New base fee (€, optional)
-              <input
-                inputMode="decimal"
-                value={form.nextBaseFee ?? ""}
-                onChange={(event) => setForm({ ...form, nextBaseFee: event.target.value || null })}
-              />
-            </label>
-            <label>
-              New fee applies from period starting
-              <input
-                type="date"
-                value={form.nextBaseFeeFrom ?? ""}
-                onChange={(event) => setForm({ ...form, nextBaseFeeFrom: event.target.value || null })}
-              />
-            </label>
-            <label>
-              Free emails per period
-              <input
-                inputMode="numeric"
-                value={String(form.emailFreeAllowance)}
-                onChange={(event) =>
-                  setForm({ ...form, emailFreeAllowance: event.target.value as unknown as number })
-                }
-                required
-              />
-            </label>
-            <label>
-              Emails already sent before tracking
-              <input
-                inputMode="numeric"
-                value={form.emailStartCount === null ? "" : String(form.emailStartCount)}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    emailStartCount: event.target.value === "" ? null : (event.target.value as unknown as number),
-                  })
-                }
-              />
-            </label>
-            <label>
-              Those emails belong to the period starting
-              <input
-                type="date"
-                value={form.emailStartPeriod ?? ""}
-                onChange={(event) => setForm({ ...form, emailStartPeriod: event.target.value || null })}
-              />
-            </label>
-            <label>
-              Setup price (€, optional)
-              <input
-                inputMode="decimal"
-                value={form.setupPrice ?? ""}
-                onChange={(event) => setForm({ ...form, setupPrice: event.target.value || null })}
-              />
-            </label>
-            <label>
-              Monthly part of the fee (€)
-              <input
-                inputMode="decimal"
-                value={form.setupMonthly ?? ""}
-                onChange={(event) => setForm({ ...form, setupMonthly: event.target.value || null })}
-              />
-            </label>
-            <label>
-              Setup counts from period starting
-              <input
-                type="date"
-                value={form.setupFrom ?? ""}
-                onChange={(event) => setForm({ ...form, setupFrom: event.target.value || null })}
-              />
-            </label>
-            <label className="ios-switch-field admin-usage-switch">
-              <input
-                className="ios-switch-input"
-                type="checkbox"
-                checked={form.chargeMessages}
-                onChange={(event) => setForm({ ...form, chargeMessages: event.target.checked })}
-              />
-              <span className="ios-switch" aria-hidden="true" />
-              <span>Add message costs to the total</span>
-            </label>
-            <fieldset className="admin-usage-items">
-              <legend>What the base fee covers</legend>
+          <form className="admin-usage-form" onSubmit={savePricing} noValidate>
+            <details className="admin-usage-group">
+              <summary>
+                <strong>Fee and billing</strong>
+                <span className="admin-usage-group-value">{sums.fee}</span>
+              </summary>
+              <p className="admin-usage-note">The monthly base fee and the billing period. They apply to every period as saved.</p>
+              <div className="admin-usage-group-grid">
+                <label>
+                  Base fee per period (€)
+                  <input
+                    inputMode="decimal"
+                    value={form.baseFee}
+                    onChange={(event) => setForm({ ...form, baseFee: event.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  Billing day (1 to 28)
+                  <input
+                    inputMode="numeric"
+                    value={String(form.billingDay)}
+                    onChange={(event) =>
+                      setForm({ ...form, billingDay: event.target.value as unknown as number })
+                    }
+                    required
+                  />
+                </label>
+                <label>
+                  Billing began with period starting
+                  <select
+                    value={form.billingStart ?? ""}
+                    onChange={(event) => setForm({ ...form, billingStart: event.target.value || null })}
+                  >
+                    {periodOptions(form.billingDay, form.billingStart)}
+                  </select>
+                </label>
+                <label className="ios-switch-field admin-usage-switch">
+                  <input
+                    className="ios-switch-input"
+                    type="checkbox"
+                    checked={form.chargeMessages}
+                    onChange={(event) => setForm({ ...form, chargeMessages: event.target.checked })}
+                  />
+                  <span className="ios-switch" aria-hidden="true" />
+                  <span>Add message costs to the total</span>
+                </label>
+              </div>
+            </details>
+            <details className="admin-usage-group">
+              <summary>
+                <strong>Scheduled fee change</strong>
+                <span className="admin-usage-group-value">{sums.scheduled}</span>
+              </summary>
+              <p className="admin-usage-note">Optional. From the chosen period start the fee changes; earlier periods keep their fee.</p>
+              <div className="admin-usage-group-grid">
+                <label>
+                  New base fee (€, optional)
+                  <input
+                    inputMode="decimal"
+                    value={form.nextBaseFee ?? ""}
+                    onChange={(event) => setForm({ ...form, nextBaseFee: event.target.value || null })}
+                  />
+                </label>
+                <label>
+                  New fee applies from period starting
+                  <select
+                    value={form.nextBaseFeeFrom ?? ""}
+                    onChange={(event) => setForm({ ...form, nextBaseFeeFrom: event.target.value || null })}
+                  >
+                    {periodOptions(form.billingDay, form.nextBaseFeeFrom)}
+                  </select>
+                </label>
+              </div>
+            </details>
+            <details className="admin-usage-group">
+              <summary>
+                <strong>Platform setup</strong>
+                <span className="admin-usage-group-value">{sums.setup}</span>
+              </summary>
+              <p className="admin-usage-note">Optional. The one-off setup price paid off through the monthly fee. The balance goes down when a month is marked paid.</p>
+              <div className="admin-usage-group-grid">
+                <label>
+                  Setup price (€, optional)
+                  <input
+                    inputMode="decimal"
+                    value={form.setupPrice ?? ""}
+                    onChange={(event) => setForm({ ...form, setupPrice: event.target.value || null })}
+                  />
+                </label>
+                <label>
+                  Monthly part of the fee (€)
+                  <input
+                    inputMode="decimal"
+                    value={form.setupMonthly ?? ""}
+                    onChange={(event) => setForm({ ...form, setupMonthly: event.target.value || null })}
+                  />
+                </label>
+                <label>
+                  Setup counts from period starting
+                  <select
+                    value={form.setupFrom ?? ""}
+                    onChange={(event) => setForm({ ...form, setupFrom: event.target.value || null })}
+                  >
+                    {periodOptions(form.billingDay, form.setupFrom)}
+                  </select>
+                </label>
+              </div>
+            </details>
+            <details className="admin-usage-group">
+              <summary>
+                <strong>Message prices</strong>
+                <span className="admin-usage-group-value">{sums.prices}</span>
+              </summary>
+              <p className="admin-usage-note">A new price applies to messages sent from now on; messages already sent keep their price.</p>
+              <div className="admin-usage-group-grid">
+                {(["email", "telegram", "whatsapp"] as Channel[]).map((channel) => (
+                  <label key={channel}>
+                    {CHANNEL_LABEL[channel]} price per message (€)
+                    <input
+                      inputMode="decimal"
+                      value={form[channel]}
+                      onChange={(event) => setForm({ ...form, [channel]: event.target.value })}
+                      required
+                    />
+                  </label>
+                ))}
+              </div>
+            </details>
+            <details className="admin-usage-group">
+              <summary>
+                <strong>Free emails</strong>
+                <span className="admin-usage-group-value">{sums.emails}</span>
+              </summary>
+              <p className="admin-usage-note">Emails up to the allowance in each period are not charged. The starting count records emails sent before tracking began.</p>
+              <div className="admin-usage-group-grid">
+                <label>
+                  Free emails per period
+                  <input
+                    inputMode="numeric"
+                    value={String(form.emailFreeAllowance)}
+                    onChange={(event) =>
+                      setForm({ ...form, emailFreeAllowance: event.target.value as unknown as number })
+                    }
+                    required
+                  />
+                </label>
+                <label>
+                  Emails already sent before tracking
+                  <input
+                    inputMode="numeric"
+                    value={form.emailStartCount === null ? "" : String(form.emailStartCount)}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        emailStartCount: event.target.value === "" ? null : (event.target.value as unknown as number),
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Those emails belong to the period starting
+                  <select
+                    value={form.emailStartPeriod ?? ""}
+                    onChange={(event) => setForm({ ...form, emailStartPeriod: event.target.value || null })}
+                  >
+                    {periodOptions(form.billingDay, form.emailStartPeriod)}
+                  </select>
+                </label>
+              </div>
+            </details>
+            <details className="admin-usage-group">
+              <summary>
+                <strong>Printout</strong>
+                <span className="admin-usage-group-value">{sums.printout}</span>
+              </summary>
+              <p className="admin-usage-note">Optional texts on the printed monthly summary. Left empty, nothing extra is printed.</p>
+              <div className="admin-usage-group-grid">
+                <label>
+                  Name on the printout (optional)
+                  <input
+                    value={form.documentIssuer ?? ""}
+                    maxLength={80}
+                    onChange={(event) => setForm({ ...form, documentIssuer: event.target.value })}
+                  />
+                </label>
+                <label>
+                  Footer note on the printout (optional)
+                  <input
+                    value={form.documentFooter ?? ""}
+                    maxLength={200}
+                    onChange={(event) => setForm({ ...form, documentFooter: event.target.value })}
+                  />
+                </label>
+              </div>
+            </details>
+            <details className="admin-usage-group admin-usage-items-group">
+              <summary>
+                <strong>What the base fee covers</strong>
+                <span className="admin-usage-group-value">{sums.covers}</span>
+              </summary>
+              <div className="admin-usage-items">
               {form.baseFeeItems.map((item, index) => (
                 <div className="admin-usage-item" key={index}>
                   <label>
@@ -891,18 +1060,8 @@ export default function AdminMessageUsage() {
               >
                 Add a line
               </button>
-            </fieldset>
-            {(["email", "telegram", "whatsapp"] as Channel[]).map((channel) => (
-              <label key={channel}>
-                {CHANNEL_LABEL[channel]} price per message (€)
-                <input
-                  inputMode="decimal"
-                  value={form[channel]}
-                  onChange={(event) => setForm({ ...form, [channel]: event.target.value })}
-                  required
-                />
-              </label>
-            ))}
+              </div>
+            </details>
             <div className="admin-usage-actions">
               <button type="submit" className="btn btn-primary" disabled={saving} aria-busy={saving}>
                 {saving ? "Saving…" : "Save pricing"}

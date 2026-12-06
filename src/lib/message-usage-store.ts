@@ -78,6 +78,8 @@ export type Pricing = {
   emailFreeAllowance: number; // emails per billing period that are not charged
   emailStartCount: number | null; // emails already sent before tracking
   emailStartPeriod: string | null; // the period the starting count belongs to
+  documentIssuer: string | null; // optional name printed on the monthly summary
+  documentFooter: string | null; // optional note printed at the bottom of it
   billingDay: number;
   chargeMessages: boolean;
   billingStart: string | null; // period start date, or null
@@ -104,6 +106,8 @@ const DEFAULT_PRICING: Pricing = {
   emailFreeAllowance: 3000,
   emailStartCount: null,
   emailStartPeriod: null,
+  documentIssuer: null,
+  documentFooter: null,
   billingDay: 22,
   chargeMessages: true,
   billingStart: null,
@@ -184,6 +188,8 @@ export const getPricing = async (): Promise<Pricing> => {
     emailFreeAllowance: row.emailFreeAllowance,
     emailStartCount: row.emailStartCount,
     emailStartPeriod: row.emailStartPeriod,
+    documentIssuer: row.documentIssuer,
+    documentFooter: row.documentFooter,
     billingDay: isValidBillingDay(row.billingDay) ? row.billingDay : DEFAULT_PRICING.billingDay,
     chargeMessages: row.chargeMessages,
     billingStart: row.billingStart,
@@ -206,6 +212,8 @@ export const pricingToView = (pricing: Pricing) => ({
   emailFreeAllowance: pricing.emailFreeAllowance,
   emailStartCount: pricing.emailStartCount,
   emailStartPeriod: pricing.emailStartPeriod,
+  documentIssuer: pricing.documentIssuer,
+  documentFooter: pricing.documentFooter,
   billingDay: pricing.billingDay,
   chargeMessages: pricing.chargeMessages,
   billingStart: pricing.billingStart,
@@ -230,6 +238,8 @@ export type SavePricingInput = {
   emailFreeAllowance?: unknown;
   emailStartCount?: unknown;
   emailStartPeriod?: unknown;
+  documentIssuer?: unknown;
+  documentFooter?: unknown;
   billingDay?: unknown;
   chargeMessages?: unknown;
   billingStart?: unknown;
@@ -346,6 +356,27 @@ export const savePricing = async (input: SavePricingInput): Promise<Pricing> => 
     emailStartPeriod = startPeriod.id;
   }
 
+  // Optional texts for the printed monthly summary. Omitted = unchanged, empty = cleared.
+  const currentTexts = await getPricing();
+  const optionalText = (value: unknown, current: string | null, max: number, name: string): string | null => {
+    if (value === undefined) {
+      return current;
+    }
+    if (value === null) {
+      return null;
+    }
+    if (typeof value !== "string") {
+      throw new MessagePricingError(`${name} must be text.`);
+    }
+    const text = value.trim();
+    if (text.length > max) {
+      throw new MessagePricingError(`${name} can be at most ${max} characters.`);
+    }
+    return text || null;
+  };
+  const documentIssuer = optionalText(input.documentIssuer, currentTexts.documentIssuer, 80, "The name on the printout");
+  const documentFooter = optionalText(input.documentFooter, currentTexts.documentFooter, 200, "The footer note");
+
   const chargeMessages = input.chargeMessages === undefined ? true : input.chargeMessages;
   if (typeof chargeMessages !== "boolean") {
     throw new MessagePricingError("Add message costs to the total must be on or off.");
@@ -415,6 +446,8 @@ export const savePricing = async (input: SavePricingInput): Promise<Pricing> => 
     emailFreeAllowance,
     emailStartCount,
     emailStartPeriod,
+    documentIssuer,
+    documentFooter,
     billingDay,
     chargeMessages,
     billingStart,
