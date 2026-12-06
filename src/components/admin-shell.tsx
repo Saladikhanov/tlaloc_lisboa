@@ -7,7 +7,16 @@ import { useEffect, useState } from "react";
 import AdminLogoutButton from "@/components/admin-logout-button";
 import AdminThemeToggle from "@/components/admin-theme-toggle";
 
-type TabId = "reservations" | "today" | "calendar" | "metrics" | "rewards" | "menu" | "security" | "hours";
+type TabId =
+  | "reservations"
+  | "today"
+  | "calendar"
+  | "metrics"
+  | "rewards"
+  | "menu"
+  | "security"
+  | "hours"
+  | "notifications";
 
 const ICON = {
   viewBox: "0 0 24 24",
@@ -54,6 +63,7 @@ const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
   { id: "rewards", label: "Rewards", icon: null },
   { id: "menu", label: "Menu", icon: null },
   { id: "hours", label: "Hours", icon: null },
+  { id: "notifications", label: "Notifications", icon: null },
   { id: "security", label: "Settings", icon: null },
 ];
 

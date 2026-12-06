@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import AdminNotificationCenter from "@/components/admin-notification-center";
 import AdminAlert from "@/components/admin-alert";
 import AdminDialog from "@/components/admin-dialog";
 import AdminCalendar from "@/components/admin-calendar";
@@ -92,13 +93,23 @@ type AdminBusinessContact = {
   businessEmail: string;
 };
 
+// Per-browser only. Which in-app alerts are on (banner, sound, desktop) is shared and lives in the
+// notification center settings (feature 007); only the alert colour stays on this device.
 type AdminRealtimeSettings = {
-  soundEnabled: boolean;
-  desktopEnabled: boolean;
   notificationTheme: "green" | "orange" | "neutral";
 };
 
 type NativeNotificationPermission = NotificationPermission | "unsupported";
+
+type InAppAlertSettings = {
+  enabled: boolean;
+  options: { banner: boolean; sound: boolean; desktop: boolean };
+};
+
+const defaultInAppAlertSettings: InAppAlertSettings = {
+  enabled: true,
+  options: { banner: true, sound: false, desktop: false },
+};
 
 type AdminToast = {
   id: number;
@@ -139,8 +150,6 @@ const defaultRewardProgram: RewardProgramSettingsRecord = {
 };
 
 const defaultAdminRealtimeSettings: AdminRealtimeSettings = {
-  soundEnabled: false,
-  desktopEnabled: false,
   notificationTheme: "green",
 };
 
@@ -188,7 +197,16 @@ const adminNotificationThemeOptions: Array<{
   { value: "neutral", label: "Neutral" },
 ];
 
-type TabId = "reservations" | "today" | "metrics" | "rewards" | "calendar" | "menu" | "hours" | "security";
+type TabId =
+  | "reservations"
+  | "today"
+  | "metrics"
+  | "rewards"
+  | "calendar"
+  | "menu"
+  | "hours"
+  | "security"
+  | "notifications";
 type DeleteReservationModalState = {
   id: string;
   guestName: string;
@@ -208,6 +226,7 @@ const adminTabIds: TabId[] = [
   "menu",
   "security",
   "hours",
+  "notifications",
 ];
 
 const getTabFromSearchParams = (searchParams: Pick<URLSearchParams, "get">): TabId | null => {
@@ -619,7 +638,6 @@ export default function AdminBackOffice() {
   );
   const [nativeNotificationPermission, setNativeNotificationPermission] =
     useState<NativeNotificationPermission>("default");
-  const [hasLoadedRealtimeSettings, setHasLoadedRealtimeSettings] = useState(false);
   const [adminToasts, setAdminToasts] = useState<AdminToast[]>([]);
   const [adminStatusToast, setAdminStatusToast] = useState<AdminStatusToast | null>(null);
   const [highlightedReservationIds, setHighlightedReservationIds] = useState<string[]>([]);
@@ -632,7 +650,6 @@ export default function AdminBackOffice() {
   const toastIdRef = useRef(0);
   const statusToastTimeoutRef = useRef<number | null>(null);
   const statusToastIdRef = useRef(0);
-  const hasShownRealtimeSelfTestRef = useRef(false);
 
   const [newSection, setNewSection] = useState({
     slug: "",
@@ -1313,51 +1330,13 @@ export default function AdminBackOffice() {
     setStatusMessage("");
   }, [statusMessage]);
 
-  const handleSoundAlertToggle = useCallback(
-    (nextValue: boolean) => {
-      if (!nextValue) {
-        setAdminRealtimeSettings((current) => ({ ...current, soundEnabled: false }));
-        return;
-      }
-
-      if (!getAudioContextClass()) {
-        setAdminRealtimeSettings((current) => ({ ...current, soundEnabled: false }));
-        setStatusMessage("Sound unavailable.");
-        return;
-      }
-
-      setAdminRealtimeSettings((current) => ({ ...current, soundEnabled: true }));
-    },
-    [getAudioContextClass],
-  );
-
-  const handleDesktopNotificationToggle = useCallback(async (nextValue: boolean) => {
-    if (!nextValue) {
-      setAdminRealtimeSettings((current) => ({ ...current, desktopEnabled: false }));
-      return;
-    }
-
+  const requestDesktopPermission = useCallback(async () => {
     if (typeof window === "undefined" || !("Notification" in window)) {
       setNativeNotificationPermission("unsupported");
-      setStatusMessage("Browser notifications unsupported.");
       return;
     }
 
-    if (Notification.permission === "granted") {
-      setNativeNotificationPermission("granted");
-      setAdminRealtimeSettings((current) => ({ ...current, desktopEnabled: true }));
-      return;
-    }
-
-    const permission = await Notification.requestPermission();
-    setNativeNotificationPermission(permission);
-    if (permission === "granted") {
-      setAdminRealtimeSettings((current) => ({ ...current, desktopEnabled: true }));
-      return;
-    }
-
-    setAdminRealtimeSettings((current) => ({ ...current, desktopEnabled: false }));
-    setStatusMessage("Browser notifications blocked.");
+    setNativeNotificationPermission(await Notification.requestPermission());
   }, []);
 
   useEffect(() => {
@@ -1369,15 +1348,12 @@ export default function AdminBackOffice() {
 
     const storedValue = window.localStorage.getItem("tlaloc-admin-realtime-settings");
     if (!storedValue) {
-      setHasLoadedRealtimeSettings(true);
       return;
     }
 
     try {
       const parsed = JSON.parse(storedValue) as Partial<AdminRealtimeSettings>;
       setAdminRealtimeSettings({
-        soundEnabled: Boolean(parsed.soundEnabled),
-        desktopEnabled: Boolean(parsed.desktopEnabled),
         notificationTheme:
           parsed.notificationTheme === "green" ||
           parsed.notificationTheme === "orange" ||
@@ -1387,8 +1363,6 @@ export default function AdminBackOffice() {
       });
     } catch {
       window.localStorage.removeItem("tlaloc-admin-realtime-settings");
-    } finally {
-      setHasLoadedRealtimeSettings(true);
     }
   }, []);
 
@@ -1399,44 +1373,6 @@ export default function AdminBackOffice() {
 
     window.localStorage.setItem("tlaloc-admin-realtime-settings", JSON.stringify(adminRealtimeSettings));
   }, [adminRealtimeSettings]);
-
-  useEffect(() => {
-    if (nativeNotificationPermission === "denied" || nativeNotificationPermission === "unsupported") {
-      setAdminRealtimeSettings((current) =>
-        current.desktopEnabled ? { ...current, desktopEnabled: false } : current,
-      );
-    }
-  }, [nativeNotificationPermission]);
-
-  useEffect(() => {
-    if (!hasLoadedRealtimeSettings || hasShownRealtimeSelfTestRef.current) {
-      return;
-    }
-
-    hasShownRealtimeSelfTestRef.current = true;
-
-    if (adminRealtimeSettings.soundEnabled) {
-      playAdminNotificationSound();
-    }
-
-    if (adminRealtimeSettings.desktopEnabled) {
-      showDesktopReservationNotification({
-        type: "reservation_created",
-        reservationId: "self-test",
-        reservationVersion: "v2",
-        guestName: "Notification test",
-        date: getLisbonTodayIso(),
-        time: getLisbonCurrentTimeLabel(),
-        createdAt: new Date().toISOString(),
-      });
-    }
-  }, [
-    adminRealtimeSettings.desktopEnabled,
-    adminRealtimeSettings.soundEnabled,
-    hasLoadedRealtimeSettings,
-    playAdminNotificationSound,
-    showDesktopReservationNotification,
-  ]);
 
   useEffect(() => {
     const toastTimeoutsRefCurrent = toastTimeoutsRef;
@@ -1467,31 +1403,83 @@ export default function AdminBackOffice() {
     setActiveTab((currentTab) => (currentTab === nextTab ? currentTab : nextTab));
   }, [searchParams]);
 
-  const announceNewReservation = useCallback(
-    (event: AdminEvent) => {
-      pushAdminToast(
-        "New reservation",
-        `${event.guestName} · ${formatEuropeanDate(event.date)} at ${event.time}`,
-        "reservation",
-        adminRealtimeSettings.notificationTheme,
-      );
-      highlightReservationCard(event.reservationId);
-      if (adminRealtimeSettings.soundEnabled) {
+  // Which in-app alerts are on is shared and read at alert time, so a change made anywhere applies
+  // to the next booking. If the read fails, the last known (or default) options are used.
+  const inAppSettingsRef = useRef<InAppAlertSettings>(defaultInAppAlertSettings);
+
+  const fetchInAppSettings = useCallback(async (): Promise<InAppAlertSettings> => {
+    try {
+      const response = await fetch("/api/admin/notification-settings", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(2500),
+      });
+      const json = (await response.json()) as {
+        data?: { channels?: { in_app?: InAppAlertSettings } };
+      };
+      const inApp = json.data?.channels?.in_app;
+      if (response.ok && inApp) {
+        inAppSettingsRef.current = inApp;
+      }
+    } catch {
+      // keep the last known options
+    }
+    return inAppSettingsRef.current;
+  }, []);
+
+  const showInAppAlert = useCallback(
+    (event: AdminEvent, settings: InAppAlertSettings) => {
+      if (!settings.enabled) {
+        return;
+      }
+      if (settings.options.banner) {
+        pushAdminToast(
+          "New reservation",
+          `${event.guestName} · ${formatEuropeanDate(event.date)} at ${event.time}`,
+          "reservation",
+          adminRealtimeSettings.notificationTheme,
+        );
+      }
+      if (settings.options.sound) {
         playAdminNotificationSound();
       }
-      if (adminRealtimeSettings.desktopEnabled) {
+      if (settings.options.desktop) {
         showDesktopReservationNotification(event);
       }
     },
     [
-      adminRealtimeSettings.desktopEnabled,
       adminRealtimeSettings.notificationTheme,
-      adminRealtimeSettings.soundEnabled,
-      highlightReservationCard,
       playAdminNotificationSound,
       pushAdminToast,
       showDesktopReservationNotification,
     ],
+  );
+
+  const announceNewReservation = useCallback(
+    (event: AdminEvent) => {
+      // The card highlight is part of the live list, so it always happens.
+      highlightReservationCard(event.reservationId);
+      void fetchInAppSettings().then((settings) => showInAppAlert(event, settings));
+    },
+    [fetchInAppSettings, highlightReservationCard, showInAppAlert],
+  );
+
+  const testInAppAlert = useCallback(
+    (settings: InAppAlertSettings) => {
+      inAppSettingsRef.current = settings;
+      showInAppAlert(
+        {
+          type: "reservation_created",
+          reservationId: "test",
+          reservationVersion: "v2",
+          guestName: "Notification test",
+          date: getLisbonTodayIso(),
+          time: getLisbonCurrentTimeLabel(),
+          createdAt: new Date().toISOString(),
+        },
+        settings,
+      );
+    },
+    [showInAppAlert],
   );
 
   // New bookings reach the open admin by polling a light endpoint: it works on any hosting, unlike a
@@ -3144,36 +3132,10 @@ export default function AdminBackOffice() {
         <div style={{ display: "grid", gap: "1rem" }}>
           <section className="card admin-realtime-settings-card">
             <div className="admin-chart-head">
-              <h3>Realtime notifications</h3>
+              <h3>Alert style</h3>
               <p className="footer-note admin-chart-subtitle">
-                Card highlight is automatic. Sound is optional. Native browser notifications require permission.
+                The colour of the new-reservation banner on this device. Turn sound, banner and desktop alerts on or off in the Notifications tab.
               </p>
-            </div>
-            <div className="admin-realtime-settings-row">
-              <label className="ios-switch-field" style={{ marginBottom: 0 }}>
-                <input
-                  className="ios-switch-input"
-                  type="checkbox"
-                  checked={adminRealtimeSettings.soundEnabled}
-                  onChange={(event) => handleSoundAlertToggle(event.target.checked)}
-                />
-                <span className="ios-switch" aria-hidden="true" />
-                <span>Sound alerts</span>
-              </label>
-              <div style={{ display: "grid", gap: "0.35rem", alignItems: "start" }}>
-                <label className="ios-switch-field" style={{ marginBottom: 0 }}>
-                  <input
-                    className="ios-switch-input"
-                    type="checkbox"
-                    checked={adminRealtimeSettings.desktopEnabled}
-                    onChange={(event) => {
-                      void handleDesktopNotificationToggle(event.target.checked);
-                    }}
-                  />
-                  <span className="ios-switch" aria-hidden="true" />
-                  <span>Native browser notifications</span>
-                </label>
-              </div>
             </div>
             <div className="admin-choice-group" role="group" aria-label="Alert style">
               <span className="admin-choice-label">Alert style</span>
@@ -3218,9 +3180,6 @@ export default function AdminBackOffice() {
                       "reservation",
                       adminRealtimeSettings.notificationTheme,
                     );
-                    if (adminRealtimeSettings.soundEnabled) {
-                      playAdminNotificationSound();
-                    }
                   }}
                 >
                   Send a test alert
@@ -3398,6 +3357,14 @@ export default function AdminBackOffice() {
             </div>
           </section>
         </div>
+      ) : null}
+
+      {activeTab === "notifications" ? (
+        <AdminNotificationCenter
+          desktopPermission={nativeNotificationPermission}
+          onRequestDesktopPermission={requestDesktopPermission}
+          onTestInApp={testInAppAlert}
+        />
       ) : null}
 
       {activeTab === "hours" ? (

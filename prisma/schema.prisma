@@ -200,3 +200,15 @@ model RewardCode {
   @@index([phoneKey, status])
   @@index([emailKey, status])
 }
+
+model NotificationPreference {
+  id        String   @id @default(cuid())
+  event     String
+  channel   String
+  enabled   Boolean  @default(true)
+  options   Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([event, channel])
+}
