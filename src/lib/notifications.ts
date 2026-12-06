@@ -1,9 +1,12 @@
 import nodemailer from "nodemailer";
 import type { Locale, ReservationRecord, ReservationV2Record } from "@/lib/types";
-import { createReservationConfirmUrl } from "@/lib/reservation-confirmation";
+import {
+  createReservationConfirmUrl,
+  createReservationV2ConfirmUrl,
+} from "@/lib/reservation-confirmation";
 
 type NotificationStatus = {
-  channel: "email" | "whatsapp";
+  channel: "email" | "whatsapp" | "telegram";
   sent: boolean;
   reason?: string;
 };
@@ -323,5 +326,132 @@ export const sendReservationV2WhatsApp = async (
   }
 };
 
+const TELEGRAM_NOTES_MAX = 500;
+const TELEGRAM_TIMEOUT_MS = 5000;
+
+const telegramField = (value: string | undefined, max?: number): string => {
+  const text = (value ?? "").trim();
+  if (!text) {
+    return "-";
+  }
+  return max && text.length > max ? `${text.slice(0, max - 1)}…` : text;
+};
+
+const telegramText = (fields: {
+  name: string;
+  date: string;
+  time: string;
+  guests: string | number;
+  phone: string;
+  notes?: string;
+}): string =>
+  [
+    "New reservation request",
+    `Name: ${telegramField(fields.name)}`,
+    `Date: ${fields.date}   Time: ${fields.time}`,
+    `Guests: ${fields.guests}`,
+    `Phone: ${telegramField(fields.phone)}`,
+    `Notes: ${telegramField(fields.notes, TELEGRAM_NOTES_MAX)}`,
+  ].join("\n");
+
+// Best-effort staff alert. Never throws; logs a warning when skipped or failed.
+// Never log the request URL (contains the bot token) or the confirm URL (signed token).
+const sendTelegramAlert = async (
+  text: string,
+  confirmUrl: string,
+): Promise<NotificationStatus> => {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+
+  if (!token || !chatId) {
+    console.warn("[telegram] skipped: missing TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID");
+    return {
+      channel: "telegram",
+      sent: false,
+      reason: "Missing TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID.",
+    };
+  }
+
+  const canUseButton = confirmUrl.startsWith("https://");
+  if (!canUseButton) {
+    console.warn(
+      "[telegram] Confirm button omitted: base URL is not HTTPS (Telegram rejects it).",
+    );
+  }
+
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: text.slice(0, 4000),
+        disable_web_page_preview: true,
+        ...(canUseButton
+          ? {
+              reply_markup: {
+                inline_keyboard: [[{ text: "Confirm", url: confirmUrl }]],
+              },
+            }
+          : {}),
+      }),
+      signal: AbortSignal.timeout(TELEGRAM_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      let description = "";
+      try {
+        const body = (await response.json()) as { description?: string };
+        description = body.description ?? "";
+      } catch {
+        // ignore unreadable error body
+      }
+      const reason = `${response.status} ${description}`.trim();
+      console.warn(`[telegram] failed: ${reason}`);
+      return { channel: "telegram", sent: false, reason };
+    }
+
+    return { channel: "telegram", sent: true };
+  } catch (error) {
+    const reason =
+      error instanceof Error && error.name === "TimeoutError"
+        ? "timeout"
+        : "network error";
+    console.warn(`[telegram] failed: ${reason}`);
+    return { channel: "telegram", sent: false, reason };
+  }
+};
+
+export const sendReservationTelegram = (
+  reservation: ReservationRecord,
+): Promise<NotificationStatus> =>
+  sendTelegramAlert(
+    telegramText({
+      name: `${reservation.firstName} ${reservation.lastName}`,
+      date: reservation.date,
+      time: reservation.time,
+      guests: reservation.guests,
+      phone: reservation.phone,
+      notes: [reservation.occasion, reservation.notes].filter(Boolean).join(" / "),
+    }),
+    createReservationConfirmUrl(reservation.id),
+  );
+
+export const sendReservationV2Telegram = (
+  reservation: ReservationV2Record,
+): Promise<NotificationStatus> =>
+  sendTelegramAlert(
+    telegramText({
+      name: reservation.fullName,
+      date: reservation.date,
+      time: reservation.time,
+      guests: reservation.guests,
+      phone: reservation.phone,
+      notes: reservation.otherInfo,
+    }),
+    createReservationV2ConfirmUrl(reservation.id),
+  );
+
 export const sendReservationRequestEmails = sendReservationV2Emails;
 export const sendReservationRequestWhatsApp = sendReservationV2WhatsApp;
+export const sendReservationRequestTelegram = sendReservationV2Telegram;
