@@ -37,8 +37,10 @@ Times are interpreted in `Europe/Lisbon`.
 ### V. Schema Changes via Migrations
 All database changes go through Prisma migrations in `prisma/migrations`, kept
 backward-compatible with the running production app where feasible. Dates and times are
-stored as `YYYY-MM-DD` / `HH:mm` strings, matching existing models. Reservation v1 and v2
-coexist; changes to one must not silently break the other.
+stored as `YYYY-MM-DD` / `HH:mm` strings, matching existing models. There is a single
+reservation flow; old links and stored records MUST keep working through redirects and
+additive, idempotent data migrations, and a table that is no longer used is dropped only in a
+later, separate change.
 
 ### VI. Mobile-First, Fast, SEO-Friendly
 Guests mostly arrive via phone and QR code. Public pages must be responsive, accessible,
@@ -91,4 +93,4 @@ This constitution supersedes ad-hoc practice. Amendments are made via
 `/speckit-constitution`, with a version bump and a note on what changed and why. Any
 deviation from a principle must be justified in the relevant plan's complexity section.
 
-**Version**: 1.3.1 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-12-06
+**Version**: 1.4.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-12-06
