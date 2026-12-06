@@ -127,3 +127,14 @@ public site, adapted to what mail clients can do. Source: `src/lib/email-templat
 - **Dates** are written out in the guest's language (for example "sábado, 19 de dezembro de 2026").
 - **Safety:** every guest-supplied value is HTML-escaped and notes are cut at 500 characters. Sending is
   best-effort: a failure is logged as `[email] failed: ...` and never fails the booking.
+
+## Confirmation page (feature 005)
+Staff reach `/{locale}/confirm/{v1|v2}/{token}` from the Confirm button in the alert email and the
+Telegram message. Opening it never changes the booking; the button on the page does.
+- **Review:** quiet page, no cards: heading, one line ("Nothing changes until you press the button"), a
+  details list with hairline rows under a 2px teal rule, and a chile Confirm button (full width on phones).
+- **Success:** the lime `status-band` with the mascot, the one "booking confirmed" moment the mascot is
+  kept for. Labels use teal there because muted grey would drop under 4.5:1 on lime.
+- **Other states** (already confirmed, invalid or expired, not found, cancelled, no-show, archived,
+  error with Try again) use the same quiet layout and say what happened and what to do next.
+- Token in the path (not the query) so the language switch keeps it; `noindex`, no referrer, generic head.

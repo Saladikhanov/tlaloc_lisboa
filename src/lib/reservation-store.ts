@@ -87,3 +87,23 @@ export const deleteReservation = async (id: string): Promise<void> => {
     where: { id },
   });
 };
+
+export const getReservationById = async (id: string): Promise<ReservationRecord | null> => {
+  const reservation = await getPrisma().reservation.findUnique({ where: { id } });
+  return reservation ? toReservationRecord(reservation) : null;
+};
+
+// Confirms only a booking that is still "new": one atomic statement, so a second press
+// or a booking cancelled in the meantime is never overwritten. Returns rows changed (0 or 1).
+export const confirmReservationIfNew = async (id: string): Promise<number> => {
+  const { count } = await getPrisma().reservation.updateMany({
+    where: { id, status: "new" },
+    data: { status: "confirmed" },
+  });
+
+  if (count > 0) {
+    await syncRewardCodesForReservation("v1", id);
+  }
+
+  return count;
+};

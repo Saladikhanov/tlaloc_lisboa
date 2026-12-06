@@ -160,3 +160,23 @@ export const archiveReservationV2 = async (id: string): Promise<void> => {
     data: { archivedAt: new Date() },
   });
 };
+
+export const getReservationV2ById = async (id: string): Promise<ReservationV2Record | null> => {
+  const reservation = await getPrisma().reservationV2.findUnique({ where: { id } });
+  return reservation ? toReservationV2Record(reservation) : null;
+};
+
+// Confirms only a booking that is still "new" and not archived: one atomic statement, so a
+// second press or a booking cancelled in the meantime is never overwritten. Returns rows changed.
+export const confirmReservationV2IfNew = async (id: string): Promise<number> => {
+  const { count } = await getPrisma().reservationV2.updateMany({
+    where: { id, status: "new", archivedAt: null },
+    data: { status: "confirmed" },
+  });
+
+  if (count > 0) {
+    await syncRewardCodesForReservation("v2", id);
+  }
+
+  return count;
+};

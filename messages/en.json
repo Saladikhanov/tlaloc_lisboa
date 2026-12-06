@@ -84,9 +84,6 @@
     "submitting": "Sending...",
     "submit": "Confirm reservation",
     "error": "Could not submit reservation.",
-    "confirmSuccess": "Reservation confirmed successfully.",
-    "confirmInvalid": "Confirmation link is invalid or expired.",
-    "confirmError": "Could not confirm reservation right now.",
     "successModalTitle": "Reservation Sent",
     "successModalClose": "Close",
     "success": "Reservation request sent. We will contact you via WhatsApp or email."
@@ -103,5 +100,38 @@
     "body": "We couldn’t load this page. Please try again, or book by phone on +351 21 809 3388.",
     "retry": "Try again",
     "home": "Back to home"
+  },
+  "ConfirmPage": {
+    "metaTitle": "Confirm reservation",
+    "reviewTitle": "Confirm this reservation",
+    "reviewBody": "Check the details, then confirm. Nothing changes until you press the button.",
+    "confirmButton": "Confirm reservation",
+    "confirming": "Confirming…",
+    "confirmedTitle": "Reservation confirmed",
+    "confirmedBody": "The booking is now confirmed.",
+    "alreadyConfirmedTitle": "Already confirmed",
+    "alreadyConfirmedBody": "This reservation was already confirmed. Nothing more to do.",
+    "invalidTitle": "This link is invalid or has expired",
+    "invalidBody": "Links work for 24 hours. Open the admin to confirm this reservation.",
+    "notFoundTitle": "Reservation not found",
+    "notFoundBody": "It may have been deleted. Open the admin to check.",
+    "cancelledTitle": "This reservation was cancelled",
+    "cancelledBody": "It cannot be confirmed from this link. Open the admin to change it.",
+    "noShowTitle": "This reservation was marked as no-show",
+    "noShowBody": "It cannot be confirmed from this link. Open the admin to change it.",
+    "archivedTitle": "This reservation was archived",
+    "archivedBody": "It cannot be confirmed from this link. Open the admin to find it.",
+    "errorTitle": "Could not confirm right now",
+    "errorBody": "Nothing was changed. Try again in a moment.",
+    "tryAgain": "Try again",
+    "openAdmin": "Open the admin",
+    "labels": {
+      "name": "Name",
+      "date": "Date",
+      "time": "Time",
+      "guests": "Guests",
+      "phone": "Phone",
+      "notes": "Notes"
+    }
   }
 }

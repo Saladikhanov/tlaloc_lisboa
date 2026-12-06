@@ -1,3 +1,7 @@
+> **Superseded by feature 005 (confirmation page).** `GET /api/reservations-v2/confirm` no longer changes
+> anything: it redirects (307) to `/en/confirm/v2/{token}`, where staff press Confirm. The token format and
+> 24 h lifetime below are unchanged. See `specs/005-confirmation-page/contracts/`.
+
 # Contract: GET /api/reservations-v2/confirm
 
 Mirror of `GET /api/reservations/confirm`, for v2 reservations.

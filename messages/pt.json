@@ -84,9 +84,6 @@
     "submitting": "A enviar...",
     "submit": "Confirmar reserva",
     "error": "Nao foi possivel enviar a reserva.",
-    "confirmSuccess": "Reserva confirmada com sucesso.",
-    "confirmInvalid": "Link de confirmacao invalido ou expirado.",
-    "confirmError": "Nao foi possivel confirmar a reserva neste momento.",
     "successModalTitle": "Reserva Enviada",
     "successModalClose": "Fechar",
     "success": "Pedido de reserva enviado. Vamos entrar em contacto por WhatsApp ou email."
@@ -103,5 +100,38 @@
     "body": "Não conseguimos carregar esta página. Tente novamente ou reserve por telefone para +351 21 809 3388.",
     "retry": "Tentar novamente",
     "home": "Voltar ao início"
+  },
+  "ConfirmPage": {
+    "metaTitle": "Confirmar reserva",
+    "reviewTitle": "Confirmar esta reserva",
+    "reviewBody": "Verifique os dados e confirme. Nada muda até carregar no botão.",
+    "confirmButton": "Confirmar reserva",
+    "confirming": "A confirmar…",
+    "confirmedTitle": "Reserva confirmada",
+    "confirmedBody": "A reserva está agora confirmada.",
+    "alreadyConfirmedTitle": "Já confirmada",
+    "alreadyConfirmedBody": "Esta reserva já estava confirmada. Não é preciso fazer mais nada.",
+    "invalidTitle": "Esta ligação é inválida ou expirou",
+    "invalidBody": "As ligações funcionam durante 24 horas. Abra o admin para confirmar esta reserva.",
+    "notFoundTitle": "Reserva não encontrada",
+    "notFoundBody": "Pode ter sido apagada. Abra o admin para verificar.",
+    "cancelledTitle": "Esta reserva foi cancelada",
+    "cancelledBody": "Não pode ser confirmada por esta ligação. Abra o admin para a alterar.",
+    "noShowTitle": "Esta reserva foi marcada como não compareceu",
+    "noShowBody": "Não pode ser confirmada por esta ligação. Abra o admin para a alterar.",
+    "archivedTitle": "Esta reserva foi arquivada",
+    "archivedBody": "Não pode ser confirmada por esta ligação. Abra o admin para a encontrar.",
+    "errorTitle": "Não foi possível confirmar agora",
+    "errorBody": "Nada foi alterado. Tente novamente daqui a pouco.",
+    "tryAgain": "Tentar novamente",
+    "openAdmin": "Abrir o admin",
+    "labels": {
+      "name": "Nome",
+      "date": "Data",
+      "time": "Hora",
+      "guests": "Convidados",
+      "phone": "Telefone",
+      "notes": "Notas"
+    }
   }
 }
