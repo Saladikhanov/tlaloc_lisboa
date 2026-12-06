@@ -144,3 +144,9 @@ Telegram message. Opening it never changes the booking; the button on the page d
 - The guest gets a "Reservation confirmed" email (en/pt by booking language) the first time a reservation becomes confirmed, from the staff confirmation page or the admin status buttons. It reuses the feature 004 layout and palette; there is no button, only the details and the restaurant contact in the footer.
 - The email field on the booking form stays optional, with a benefit hint ("optional, for an instant confirmation"). Staff see "No email, contact by phone" on the confirmation page and on the admin reservation card when there is none (text, never colour alone).
 - Once per reservation: `guestConfirmationEmailSentAt` is claimed atomically before sending and released if the send fails. Sending runs after the response and never affects the confirmation.
+
+## Notification center (feature 007)
+
+- Admin tab "Notifications": one card per staff alert channel (Telegram, email, in the back office), each with an on/off switch, its state in words ("On and ready", "On, not set up", "Off"; the tick and "!" prefixes keep it readable without colour), a "Send test" button with the result announced politely, and a warning panel when a channel is on but not set up or when every channel is off.
+- The email card also holds the staff recipient list (max 5, added and removed in place, validated, the server default shown masked when none is saved). The in-app card holds banner, sound and desktop switches plus this device's browser permission and an "Allow on this device" action.
+- Settings are stored centrally (`NotificationPreference`); the alert colour stays per browser in Settings. Turning a channel off only stops staff alerts, never the booking, guest emails or the Confirm links. The reservation list always updates live.

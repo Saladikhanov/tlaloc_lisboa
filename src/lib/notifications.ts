@@ -7,6 +7,11 @@ import {
 } from "@/lib/reservation-confirmation";
 import { LANDLINE_DISPLAY, LANDLINE_TEL } from "@/lib/contact";
 import {
+  getNotificationSettings,
+  isStaffChannelEnabled,
+  resolveStaffRecipients,
+} from "@/lib/notification-settings-store";
+import {
   buildGuestConfirmedEmail,
   buildGuestEmail,
   buildStaffEmail,
@@ -56,9 +61,8 @@ const readSmtpConfig = () => {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
   const from = process.env.SMTP_FROM ?? user;
-  const notifyTo = process.env.RESERVATION_NOTIFY_EMAIL;
 
-  if (!host || !user || !pass || !from || !notifyTo) {
+  if (!host || !user || !pass || !from) {
     return null;
   }
 
@@ -68,15 +72,25 @@ const readSmtpConfig = () => {
     user,
     pass,
     from,
-    notifyTo,
   };
 };
 
-const MISSING_SMTP_REASON =
-  "Missing SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM/RESERVATION_NOTIFY_EMAIL.";
+const MISSING_SMTP_REASON = "Missing SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM.";
 
-// Best-effort: never throws. Guest and staff emails go out together, and a failure of
-// either is logged and reported as "not sent" without affecting the saved reservation.
+const createMailTransport = (config: NonNullable<ReturnType<typeof readSmtpConfig>>) =>
+  nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.port === 465,
+    auth: { user: config.user, pass: config.pass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+  });
+
+// Best-effort: never throws. The staff message and the guest message are decided
+// separately: staff settings (on/off and recipients) never affect the guest email, and a
+// failure of either is logged and reported as "not sent" without affecting the reservation.
 const deliverReservationEmails = async (
   guest: { to?: string; mail: BuiltEmail },
   staff: BuiltEmail,
@@ -86,26 +100,29 @@ const deliverReservationEmails = async (
     return { channel: "email", sent: false, reason: MISSING_SMTP_REASON };
   }
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host: config.host,
-      port: config.port,
-      secure: config.port === 465,
-      auth: { user: config.user, pass: config.pass },
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 15_000,
-    });
+  const settings = await getNotificationSettings();
+  const staffTo = settings.email.enabled ? resolveStaffRecipients(settings.email.recipients) : [];
+  const staffNote = !settings.email.enabled
+    ? "Staff email disabled in settings."
+    : staffTo.length === 0
+      ? "No staff email address."
+      : undefined;
 
-    const jobs: Promise<unknown>[] = [
-      transporter.sendMail({
-        from: config.from,
-        to: config.notifyTo,
-        subject: staff.subject,
-        text: staff.text,
-        html: staff.html,
-      }),
-    ];
+  try {
+    const transporter = createMailTransport(config);
+
+    const jobs: Promise<unknown>[] = [];
+    if (staffTo.length > 0) {
+      jobs.push(
+        transporter.sendMail({
+          from: config.from,
+          to: staffTo,
+          subject: staff.subject,
+          text: staff.text,
+          html: staff.html,
+        }),
+      );
+    }
     if (guest.to) {
       jobs.push(
         transporter.sendMail({
@@ -116,6 +133,10 @@ const deliverReservationEmails = async (
           html: guest.mail.html,
         }),
       );
+    }
+
+    if (jobs.length === 0) {
+      return { channel: "email", sent: false, reason: staffNote ?? "Nothing to send." };
     }
 
     const results = await Promise.allSettled(jobs);
@@ -129,7 +150,7 @@ const deliverReservationEmails = async (
       return { channel: "email", sent: false, reason };
     }
 
-    return { channel: "email", sent: true };
+    return { channel: "email", sent: true, ...(staffNote ? { reason: staffNote } : {}) };
   } catch (error) {
     const reason = (error instanceof Error ? error.message : "Unknown email error").slice(0, 160);
     console.warn(`[email] failed: ${reason}`);
@@ -319,9 +340,9 @@ const telegramText = (fields: {
 
 // Best-effort staff alert. Never throws; logs a warning when skipped or failed.
 // Never log the request URL (contains the bot token) or the confirm URL (signed token).
-const sendTelegramAlert = async (
+const postTelegramMessage = async (
   text: string,
-  confirmUrl: string,
+  confirmUrl?: string,
 ): Promise<NotificationStatus> => {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
@@ -335,8 +356,8 @@ const sendTelegramAlert = async (
     };
   }
 
-  const canUseButton = confirmUrl.startsWith("https://");
-  if (!canUseButton) {
+  const canUseButton = Boolean(confirmUrl?.startsWith("https://"));
+  if (confirmUrl && !canUseButton) {
     console.warn(
       "[telegram] Confirm button omitted: base URL is not HTTPS (Telegram rejects it).",
     );
@@ -353,7 +374,7 @@ const sendTelegramAlert = async (
         ...(canUseButton
           ? {
               reply_markup: {
-                inline_keyboard: [[{ text: "Confirm", url: confirmUrl }]],
+                inline_keyboard: [[{ text: "Confirm", url: confirmUrl as string }]],
               },
             }
           : {}),
@@ -382,6 +403,44 @@ const sendTelegramAlert = async (
         : "network error";
     console.warn(`[telegram] failed: ${reason}`);
     return { channel: "telegram", sent: false, reason };
+  }
+};
+
+const sendTelegramAlert = async (
+  text: string,
+  confirmUrl: string,
+): Promise<NotificationStatus> => {
+  if (!(await isStaffChannelEnabled("telegram"))) {
+    return { channel: "telegram", sent: false, reason: "Disabled in settings." };
+  }
+  return postTelegramMessage(text, confirmUrl);
+};
+
+// Settings-page test: ignores the on/off switch, sends a clearly marked plain message.
+export const sendTelegramTestMessage = (): Promise<NotificationStatus> =>
+  postTelegramMessage("TEST: Tláloc back office notification test. No reservation was created.");
+
+// Settings-page test for the staff email: ignores the on/off switch.
+export const sendStaffTestEmail = async (to: string[]): Promise<NotificationStatus> => {
+  const config = readSmtpConfig();
+  if (!config) {
+    return { channel: "email", sent: false, reason: MISSING_SMTP_REASON };
+  }
+  if (to.length === 0) {
+    return { channel: "email", sent: false, reason: "No staff email address." };
+  }
+  try {
+    await createMailTransport(config).sendMail({
+      from: config.from,
+      to,
+      subject: "TEST: Tláloc back office notification",
+      text: "This is a test of the staff notification email. No reservation was created.",
+    });
+    return { channel: "email", sent: true };
+  } catch (error) {
+    const reason = (error instanceof Error ? error.message : "Unknown email error").slice(0, 160);
+    console.warn(`[email] test failed: ${reason}`);
+    return { channel: "email", sent: false, reason };
   }
 };
 
@@ -432,16 +491,7 @@ export const sendGuestConfirmedEmail = async (
 
   try {
     const mail = buildGuestConfirmedEmail(toEmailReservationV2(reservation));
-    const transporter = nodemailer.createTransport({
-      host: config.host,
-      port: config.port,
-      secure: config.port === 465,
-      auth: { user: config.user, pass: config.pass },
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 15_000,
-    });
-    await transporter.sendMail({
+    await createMailTransport(config).sendMail({
       from: config.from,
       to,
       subject: mail.subject,

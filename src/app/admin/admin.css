@@ -2068,3 +2068,115 @@ html:has(.admin-app) {
   color: var(--a-muted);
   font-style: italic;
 }
+
+/* Notification center (feature 007) */
+.admin-v2 .admin-nc {
+  display: grid;
+  gap: 1rem;
+  max-width: 46rem;
+}
+.admin-v2 .admin-nc-head h2 {
+  margin: 0 0 0.25rem;
+}
+.admin-v2 .admin-nc-card {
+  display: grid;
+  gap: 0.75rem;
+}
+.admin-v2 .admin-nc-card h3,
+.admin-v2 .admin-nc-card h4 {
+  margin: 0;
+}
+.admin-v2 .admin-nc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.admin-v2 .admin-nc-note {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: 0.9rem;
+}
+.admin-v2 .admin-nc-status {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.admin-v2 .admin-nc-status[data-state="ready"]::before {
+  content: "✓ ";
+}
+.admin-v2 .admin-nc-status[data-state="warn"]::before {
+  content: "! ";
+}
+.admin-v2 .admin-nc-status[data-state="off"] {
+  color: var(--a-muted);
+}
+.admin-v2 .admin-nc-warning {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 2px;
+  background: var(--a-warn-bg);
+  color: var(--a-warn-fg);
+  font-size: 0.9rem;
+}
+.admin-v2 .admin-nc-error {
+  margin: 0.35rem 0 0;
+  color: var(--a-danger);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.admin-v2 .admin-nc-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.admin-v2 .admin-nc-result {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.admin-v2 .admin-nc-list {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.admin-v2 .admin-nc-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--a-surface-2);
+  border-radius: 2px;
+  overflow-wrap: anywhere;
+}
+.admin-v2 .admin-nc-add label {
+  display: block;
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.9rem;
+}
+.admin-v2 .admin-nc-add-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.admin-v2 .admin-nc-add-row input {
+  flex: 1;
+  min-width: 0;
+}
+.admin-v2 .admin-nc-options {
+  display: grid;
+  gap: 0.6rem;
+}
+.admin-v2 .admin-nc-device {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.admin-v2 .admin-nc .ios-switch-input:disabled + .ios-switch,
+.admin-v2 .admin-nc .ios-switch-input:disabled ~ span {
+  opacity: 0.5;
+}
