@@ -7,6 +7,10 @@ import {
 } from "@/lib/notifications";
 import type { ReservationPayload } from "@/lib/types";
 import { isValidEmail } from "@/lib/email-validation";
+import { isValidPhone } from "@/lib/phone-validation";
+import { getClientIp } from "@/lib/client-ip";
+import { isBookingRateLimited, looksLikeBot, mayEmailGuest, recordBooking } from "@/lib/booking-guard";
+import { emailDomainCanReceiveMail, isDisposableEmail } from "@/lib/email-domain-check";
 import { listAvailableReservationSlots } from "@/lib/reservation-availability";
 
 const requiredFields: (keyof ReservationPayload)[] = [
@@ -19,7 +23,15 @@ const requiredFields: (keyof ReservationPayload)[] = [
 ];
 
 export async function POST(request: Request) {
-  const payload = (await request.json()) as Partial<ReservationPayload>;
+  const payload = (await request.json().catch(() => ({}))) as Partial<ReservationPayload> & {
+    website?: unknown;
+    openedAt?: unknown;
+  };
+
+  // Bots get a normal-looking reply so they do not learn what tripped them; nothing is saved or sent.
+  if (looksLikeBot(payload.website, payload.openedAt)) {
+    return NextResponse.json({ message: "Reservation created" }, { status: 201 });
+  }
 
   for (const field of requiredFields) {
     if (!payload[field]?.toString().trim()) {
@@ -31,12 +43,41 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "locale must be 'en' or 'pt'" }, { status: 400 });
   }
 
+  if (!isValidPhone(payload.phone as string)) {
+    const errorMessage =
+      payload.locale === "pt"
+        ? "Indique um número de telefone válido, só com números."
+        : "Enter a valid phone number, digits only.";
+    return NextResponse.json({ error: errorMessage, code: "invalid_phone" }, { status: 400 });
+  }
+
   if (typeof payload.email === "string" && payload.email.trim() && !isValidEmail(payload.email)) {
     const errorMessage =
       payload.locale === "pt"
         ? "Indique um email válido ou deixe o campo vazio."
         : "Enter a valid email or leave the field empty.";
     return NextResponse.json({ error: errorMessage, code: "invalid_email" }, { status: 400 });
+  }
+
+  const email = typeof payload.email === "string" ? payload.email.trim() : "";
+  if (email && !(await emailDomainCanReceiveMail(email))) {
+    const errorMessage =
+      payload.locale === "pt"
+        ? "Este domínio de email não parece existir. Verifique o endereço ou deixe o campo vazio."
+        : "That email domain does not seem to exist. Check the address or leave the field empty.";
+    return NextResponse.json({ error: errorMessage, code: "email_domain" }, { status: 400 });
+  }
+
+  const ip = getClientIp(request);
+  if (await isBookingRateLimited(ip, payload.phone as string)) {
+    const errorMessage =
+      payload.locale === "pt"
+        ? "Recebemos muitos pedidos deste dispositivo. Tente mais tarde ou ligue-nos para +351 21 809 3388."
+        : "We have received many requests from this device. Please try again later or call us on +351 21 809 3388.";
+    return NextResponse.json(
+      { error: errorMessage, code: "rate_limited" },
+      { status: 429, headers: { "Retry-After": "3600" } },
+    );
   }
 
   const availableSlots = await listAvailableReservationSlots(payload.date as string);
@@ -50,8 +91,19 @@ export async function POST(request: Request) {
 
   try {
     const reservation = await createReservation(payload as ReservationPayload);
+
+    // The booking is always saved and staff are always alerted; only the guest copy is rationed.
+    const guestEmail = reservation.email?.trim() ?? "";
+    const emailGuest = guestEmail !== "" && !isDisposableEmail(guestEmail) && (await mayEmailGuest(guestEmail));
+    await recordBooking({
+      ip,
+      phone: reservation.phone,
+      email: guestEmail || null,
+      guestEmailSent: emailGuest,
+    });
+
     const [emailStatus, whatsappStatus, telegramStatus] = await Promise.all([
-      sendReservationEmails(reservation),
+      sendReservationEmails(reservation, { skipGuest: !emailGuest }),
       sendReservationWhatsApp(reservation),
       sendReservationTelegram(reservation),
     ]);

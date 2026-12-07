@@ -1847,6 +1847,30 @@ textarea {
   border: 2px solid var(--chile);
 }
 
+.reserve-input-wrap {
+  position: relative;
+}
+
+.reserve-input-wrap input.has-status {
+  padding-right: 2.75rem;
+}
+
+.reserve-status {
+  position: absolute;
+  top: 50%;
+  right: 0.8rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.reserve-status-valid {
+  color: var(--agave);
+}
+
+.reserve-status-invalid {
+  color: var(--chile);
+}
+
 .reserve-hint {
   color: var(--muted);
   font-weight: 400;
@@ -1859,12 +1883,48 @@ textarea {
   font-weight: 600;
 }
 
+/* Headings take focus by script after a step change; the page itself shows the step, so no ring. */
+.reserve-panel h2:focus {
+  outline: none;
+}
+
+.reserve-field-suggest {
+  margin-top: var(--space-1);
+  font-size: 0.95rem;
+}
+
+.reserve-field-suggest button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Honeypot: invisible to people and screen readers, still present for scripts that fill every input. */
+.reserve-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .reserve-submit-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-5);
+}
+
+.reserve-submit-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 .reserve-message {
