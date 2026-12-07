@@ -63,8 +63,8 @@ export async function POST(request: Request) {
   if (email && !(await emailDomainCanReceiveMail(email))) {
     const errorMessage =
       payload.locale === "pt"
-        ? "Este domínio de email não parece existir. Verifique o endereço ou deixe o campo vazio."
-        : "That email domain does not seem to exist. Check the address or leave the field empty.";
+        ? "Verifique o seu email ou deixe o campo vazio."
+        : "Check your email address, or leave the field empty.";
     return NextResponse.json({ error: errorMessage, code: "email_domain" }, { status: 400 });
   }
 
