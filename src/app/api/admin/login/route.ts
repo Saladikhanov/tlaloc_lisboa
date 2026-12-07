@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
   const ip = getClientIp(request);
   const ctx = buildRequestContext(request, ip);
-  const alertText = (reason: "new_country" | "lockout" | "master_signin", name: string) =>
+  const alertText = (reason: "new_country" | "lockout" | "master_signin" | "owner_signin", name: string) =>
     buildAccessAlertText({ reason, username: name, at: new Date(), ip: ctx.ip, geo: ctx.geo, browser: ctx.browser, os: ctx.os, device: ctx.device });
   if (await isLoginBlocked(ip, username)) {
     after(() => recordBlockedAttempt(username, ctx));
@@ -81,6 +81,10 @@ export async function POST(request: Request) {
     // Private alert for the master admin: a country this account has not used before, or the master account itself.
     if (newLocation) await sendMasterAlert(alertText("new_country", username));
     else if (role === "developer") await sendMasterAlert(alertText("master_signin", username));
+    // The main admin account (ADMIN_USERNAME) is also watched: every sign-in is reported.
+    else if (process.env.ADMIN_USERNAME?.trim() && username === process.env.ADMIN_USERNAME.trim()) {
+      await sendMasterAlert(alertText("owner_signin", username));
+    }
     await pruneOldRows();
   });
 

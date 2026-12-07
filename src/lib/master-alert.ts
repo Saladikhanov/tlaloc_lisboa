@@ -32,7 +32,7 @@ export async function sendMasterAlert(text: string): Promise<MasterAlertResult> 
   }
 }
 
-export type AccessAlertReason = "new_country" | "lockout" | "master_signin";
+export type AccessAlertReason = "new_country" | "lockout" | "master_signin" | "owner_signin";
 
 export type AccessAlertInput = {
   reason: AccessAlertReason;
@@ -49,6 +49,7 @@ const reasonTitle: Record<AccessAlertReason, string> = {
   new_country: "Sign-in from a new country",
   lockout: "Sign-in lock-out reached",
   master_signin: "Master account signed in",
+  owner_signin: "Main admin account signed in",
 };
 
 const lisbonTime = (date: Date): string =>
