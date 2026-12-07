@@ -1859,6 +1859,11 @@ textarea {
   font-weight: 600;
 }
 
+/* Headings take focus by script after a step change; the page itself shows the step, so no ring. */
+.reserve-panel h2:focus {
+  outline: none;
+}
+
 .reserve-field-suggest {
   margin-top: var(--space-1);
   font-size: 0.95rem;

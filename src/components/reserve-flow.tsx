@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { useLocale } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { isValidEmail } from "@/lib/email-validation";
 import { suggestEmailFix } from "@/lib/email-typo";
 import type { Locale } from "@/lib/types";
@@ -294,6 +294,10 @@ export default function ReserveFlow() {
   const nameInputRef = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const otherInfoRef = useRef<HTMLTextAreaElement>(null);
+  const panelWrapRef = useRef<HTMLDivElement>(null);
+  const previousStepRef = useRef(1);
+  const focusOnNextStepRef = useRef(false);
 
   const todayIso = getLisbonTodayIso();
   const calendarMonthDate = useMemo(() => {
@@ -450,6 +454,33 @@ export default function ReserveFlow() {
     }
   };
 
+  // After a step change, move focus to the new step's heading once it has appeared, so keyboard
+  // and screen reader users land on it. Not on first load, and not when the success dialog opens.
+  useEffect(() => {
+    if (previousStepRef.current !== currentStep) {
+      previousStepRef.current = currentStep;
+      focusOnNextStepRef.current = !isSuccessModalOpen;
+    }
+  }, [currentStep, isSuccessModalOpen]);
+
+  const focusStepHeading = (definition: unknown) => {
+    // The leaving step also reports "complete" (its exit); only the arriving step (fully visible) counts.
+    if ((definition as { opacity?: number } | undefined)?.opacity !== 1) return;
+    if (!focusOnNextStepRef.current) return;
+    focusOnNextStepRef.current = false;
+    panelWrapRef.current?.querySelector<HTMLElement>(".reserve-panel h2")?.focus({ preventScroll: true });
+  };
+
+  // Enter moves to the next field instead of doing nothing (text fields have no "done" signal).
+  const focusNextOnEnter =
+    (next: RefObject<HTMLInputElement | HTMLTextAreaElement | null>) =>
+    (event: ReactKeyboardEvent) => {
+      if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+        event.preventDefault();
+        next.current?.focus();
+      }
+    };
+
   const submitReservation = async () => {
     if (!selectedDate) {
       setMessage(t.selectDateFirst);
@@ -602,11 +633,12 @@ export default function ReserveFlow() {
         </ol>
       </div>
 
-      <div className="reserve-panel-wrap">
+      <div className="reserve-panel-wrap" ref={panelWrapRef}>
         <AnimatePresence mode="wait">
           {currentStep === 1 ? (
             <motion.section
               key="reserve-step-1"
+              onAnimationComplete={focusStepHeading}
               className="reserve-panel"
               initial={{ opacity: 0, x: 18 }}
               animate={{ opacity: 1, x: 0 }}
@@ -614,7 +646,7 @@ export default function ReserveFlow() {
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
               <div className="reserve-calendar-head">
-                <h2>{t.selectDate}</h2>
+                <h2 tabIndex={-1}>{t.selectDate}</h2>
                 <div className="reserve-month-nav">
                   <button
                     className="btn btn-secondary reserve-month-btn"
@@ -727,6 +759,7 @@ export default function ReserveFlow() {
           {currentStep === 2 ? (
             <motion.section
               key="reserve-step-2"
+              onAnimationComplete={focusStepHeading}
               className="reserve-panel"
               initial={{ opacity: 0, x: 18 }}
               animate={{ opacity: 1, x: 0 }}
@@ -741,7 +774,7 @@ export default function ReserveFlow() {
                 >
                   {t.back}
                 </button>
-                <h2>{t.selectTime}</h2>
+                <h2 tabIndex={-1}>{t.selectTime}</h2>
               </div>
               {!selectedDate ? (
                 <p className="reserve-note">{t.selectDateFirst}</p>
@@ -777,6 +810,7 @@ export default function ReserveFlow() {
           {currentStep === 3 ? (
             <motion.section
               key="reserve-step-3"
+              onAnimationComplete={focusStepHeading}
               className="reserve-panel"
               initial={{ opacity: 0, x: 18 }}
               animate={{ opacity: 1, x: 0 }}
@@ -791,7 +825,7 @@ export default function ReserveFlow() {
                 >
                   {t.back}
                 </button>
-                <h2>{t.selectGuests}</h2>
+                <h2 tabIndex={-1}>{t.selectGuests}</h2>
               </div>
               <div className="reserve-options">
                 {guestOptions.map((guest) => (
@@ -815,6 +849,7 @@ export default function ReserveFlow() {
           {currentStep === 4 ? (
             <motion.section
               key="reserve-step-4"
+              onAnimationComplete={focusStepHeading}
               className="reserve-panel"
               initial={{ opacity: 0, x: 18 }}
               animate={{ opacity: 1, x: 0 }}
@@ -829,7 +864,7 @@ export default function ReserveFlow() {
                 >
                   {t.back}
                 </button>
-                <h2>{t.yourDetails}</h2>
+                <h2 tabIndex={-1}>{t.yourDetails}</h2>
               </div>
               <dl className="reserve-summary">
                 <div>
@@ -854,6 +889,8 @@ export default function ReserveFlow() {
                     id="reserve-name"
                     name="name"
                     ref={nameInputRef}
+                    enterKeyHint="next"
+                    onKeyDown={focusNextOnEnter(phoneInputRef)}
                     autoComplete="name"
                     aria-required="true"
                     aria-invalid={fieldErrors.name}
@@ -876,6 +913,8 @@ export default function ReserveFlow() {
                     id="reserve-phone"
                     name="phone"
                     ref={phoneInputRef}
+                    enterKeyHint="next"
+                    onKeyDown={focusNextOnEnter(emailInputRef)}
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
@@ -905,6 +944,8 @@ export default function ReserveFlow() {
                     inputMode="email"
                     autoComplete="email"
                     ref={emailInputRef}
+                    enterKeyHint="next"
+                    onKeyDown={focusNextOnEnter(otherInfoRef)}
                     aria-invalid={fieldErrors.email}
                     aria-describedby={fieldErrors.email ? "reserve-email-error" : undefined}
                     value={email}
@@ -955,6 +996,7 @@ export default function ReserveFlow() {
                   <textarea
                     id="reserve-other"
                     name="notes"
+                    ref={otherInfoRef}
                     value={otherInfo}
                     onChange={(event) => setOtherInfo(event.target.value)}
                   />
