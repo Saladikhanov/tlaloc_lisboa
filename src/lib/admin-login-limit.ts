@@ -1,4 +1,7 @@
+import { getClientIp } from "@/lib/client-ip";
 import { prisma } from "@/lib/prisma";
+
+export { getClientIp };
 
 /** Failed sign-ins allowed inside the window before further attempts are refused. */
 export const LOGIN_WINDOW_MINUTES = 15;
@@ -7,12 +10,6 @@ const MAX_FAILURES_PER_IP = 8;
 const MAX_FAILURES_PER_USERNAME = 20;
 
 const windowStart = () => new Date(Date.now() - LOGIN_WINDOW_MINUTES * 60_000);
-
-/** Best guess at the caller's address. Vercel sets x-forwarded-for itself. */
-export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (forwarded || request.headers.get("x-real-ip") || "unknown").slice(0, 64);
-}
 
 /**
  * True when this address or username has used up its failed attempts.

@@ -284,3 +284,18 @@ model AdminLoginFailure {
   @@index([ip, createdAt])
   @@index([username, createdAt])
 }
+
+// Feature 010: one row per saved booking, used for rate limits and the guest email cap. Short-lived, no names.
+model BookingAttempt {
+  id             String   @id @default(cuid())
+  ip             String
+  phoneKey       String
+  email          String?
+  guestEmailSent Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([ip, createdAt])
+  @@index([phoneKey, createdAt])
+  @@index([email, createdAt])
+  @@index([createdAt])
+}

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useLocale } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isValidEmail } from "@/lib/email-validation";
+import { suggestEmailFix } from "@/lib/email-typo";
 import type { Locale } from "@/lib/types";
 
 type WorkingHoursEntry = {
@@ -73,6 +74,8 @@ type ReserveText = {
   nameError: string;
   phoneError: string;
   emailError: string;
+  emailDomainError: string;
+  emailDidYouMean: string;
   fullyBooked: string;
   slotTaken: string;
   stepsLabel: string;
@@ -170,6 +173,8 @@ const texts = {
     nameError: "Enter your full name.",
     phoneError: "Enter a phone or WhatsApp number so we can confirm your table.",
     emailError: "Enter a valid email address, or leave the field empty.",
+    emailDomainError: "That email domain does not seem to exist. Check the address or leave the field empty.",
+    emailDidYouMean: "Did you mean",
     successNextBodyEmail:
       "We will review your request and email you as soon as it is confirmed. We may also contact you by phone or WhatsApp.",
     fullyBooked: "Fully booked",
@@ -221,6 +226,8 @@ const texts = {
     nameError: "Indique o seu nome completo.",
     phoneError: "Indique um telefone ou WhatsApp para podermos confirmar a mesa.",
     emailError: "Indique um email válido ou deixe o campo vazio.",
+    emailDomainError: "Este domínio de email não parece existir. Verifique o endereço ou deixe o campo vazio.",
+    emailDidYouMean: "Queria dizer",
     successNextBodyEmail:
       "Vamos rever o seu pedido e enviar-lhe um email assim que estiver confirmado. Também podemos contactá-lo por telefone ou WhatsApp.",
     fullyBooked: "Sem vagas neste dia",
@@ -276,6 +283,14 @@ export default function ReserveFlow() {
   const [successSummary, setSuccessSummary] = useState<SuccessReservationSummary>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({ name: false, phone: false, email: false });
+  const [emailDomainRejected, setEmailDomainRejected] = useState(false);
+  const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState("");
+  // Set after mount so the server can tell a person from a script that posts instantly.
+  const openedAtRef = useRef<number | null>(null);
+  useEffect(() => {
+    openedAtRef.current = Date.now();
+  }, []);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
@@ -474,6 +489,8 @@ export default function ReserveFlow() {
           time: selectedTime,
           guests: selectedGuests,
           otherInfo,
+          website: honeypot,
+          openedAt: openedAtRef.current,
         }),
       });
 
@@ -485,6 +502,10 @@ export default function ReserveFlow() {
             message: t.slotTaken,
             variant: "full",
           });
+        } else if (json.code === "email_domain") {
+          setEmailDomainRejected(true);
+          setFieldErrors((prev) => ({ ...prev, email: true }));
+          emailInputRef.current?.focus();
         } else if (json.code === "invalid_email") {
           setFieldErrors((prev) => ({ ...prev, email: true }));
           emailInputRef.current?.focus();
@@ -890,13 +911,43 @@ export default function ReserveFlow() {
                     onChange={(event) => {
                       setEmail(event.target.value);
                       setFieldErrors((prev) => ({ ...prev, email: false }));
+                      setEmailDomainRejected(false);
+                      setEmailSuggestion(null);
                     }}
+                    onBlur={() => setEmailSuggestion(isValidEmail(email) ? suggestEmailFix(email) : null)}
                   />
                   {fieldErrors.email ? (
                     <p id="reserve-email-error" className="reserve-field-error">
-                      {t.emailError}
+                      {emailDomainRejected ? t.emailDomainError : t.emailError}
                     </p>
                   ) : null}
+                  {emailSuggestion ? (
+                    <p className="reserve-field-suggest">
+                      {t.emailDidYouMean}{" "}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail(emailSuggestion);
+                          setEmailSuggestion(null);
+                        }}
+                      >
+                        {emailSuggestion}
+                      </button>
+                      ?
+                    </p>
+                  ) : null}
+                </div>
+                <div className="reserve-hp" aria-hidden="true">
+                  <label htmlFor="reserve-website">Website</label>
+                  <input
+                    id="reserve-website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(event) => setHoneypot(event.target.value)}
+                  />
                 </div>
                 <div className="reserve-field">
                   <label htmlFor="reserve-other">{t.otherInfo}</label>

@@ -205,10 +205,14 @@ const sendTwilioWhatsApp = async (
 
 export const sendReservationEmails = async (
   reservation: ReservationRecord,
+  options: { skipGuest?: boolean } = {},
 ): Promise<NotificationStatus> => {
   const input = toEmailReservation(reservation);
   return deliverReservationEmails(
-    { to: reservation.email?.trim() || undefined, mail: buildGuestEmail(input) },
+    {
+      to: options.skipGuest ? undefined : reservation.email?.trim() || undefined,
+      mail: buildGuestEmail(input),
+    },
     buildStaffEmail({
       ...input,
       locale: "en",

@@ -1859,6 +1859,31 @@ textarea {
   font-weight: 600;
 }
 
+.reserve-field-suggest {
+  margin-top: var(--space-1);
+  font-size: 0.95rem;
+}
+
+.reserve-field-suggest button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Honeypot: invisible to people and screen readers, still present for scripts that fill every input. */
+.reserve-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .reserve-submit-row {
   display: flex;
   flex-wrap: wrap;
