@@ -154,7 +154,7 @@ The same master Telegram bot also acts as a health watch. When the platform hits
 - **FR-019**: System MUST show which sessions are currently active (activity in the last 5 minutes); otherwise shown as idle until it expires or is signed out.
 - **FR-020**: Sessions view MUST be filterable by person, status (active, idle, ended, expired) and date range, and the usage overview MUST show average session duration and sessions per person for the period.
 - **FR-021**: The master admin MUST be able to open a session to see its area visits in order.
-- **FR-022**: The Access log, Sessions view and usage overview MUST exclude master admin (developer role) sign-ins, sessions and visits by default, so figures reflect regular staff only. The master admin MUST be able to switch a "Include master admin" option on, and it applies to filters, counts, averages and CSV export alike.
+- **FR-022**: The Access log, Sessions view and usage overview MUST exclude master admin (developer role) sign-ins, sessions and visits by default, so figures reflect regular staff only. Failed and blocked attempts against the master username are always shown (an attack on that account must be visible). The master admin MUST be able to switch a "Include master admin" option on, and it applies to filters, counts, averages and CSV export alike.
 - **FR-024**: System MUST send the master admin a Telegram message through a dedicated master bot (separate bot and chat from the staff alert bot) for: a successful sign-in from a country not previously seen for that account, a failed-attempt lock-out being reached (one message per lock-out, not per attempt), and any successful sign-in to the master account.
 - **FR-025**: Alert messages MUST be plain text (no formatting mode, because usernames are typed by anyone) and MUST contain username, time (Europe/Lisbon), IP, approximate location and device, and MUST NOT contain passwords or session tokens.
 - **FR-026**: If the master bot is not configured or Telegram fails, the event MUST still be logged and sign-in MUST be unaffected; the failure is not shown to the person signing in.
@@ -168,7 +168,7 @@ The same master Telegram bot also acts as a health watch. When the platform hits
 - **FR-032**: Health recording and alerting MUST never cause or worsen the failure being reported (best-effort, short timeout, errors swallowed).
 - **FR-035**: System MUST record sign-in attempts refused by the lock-out as "blocked" entries, limited to 5 per address per hour so an attack cannot flood the log.
 - **FR-010**: The master admin MUST be able to open a single account's trail (its sign-ins, sessions and area visits in time order) as well as a single session's visits.
-- **FR-011**: System MUST mark a sign-in from a country not previously seen for that account as a new location.
+- **FR-011**: System MUST mark a sign-in from a country not previously seen for that account as a new location. The first recorded sign-in of an account is not flagged, because there is nothing to compare it with.
 - **FR-012**: System MUST keep working normally if logging fails; a logging error never blocks sign-in or navigation.
 - **FR-013**: System MUST automatically delete log entries older than the retention period (12 months), and entries older than that MUST NOT be shown or exported even before they are deleted.
 - **FR-014**: The master admin MUST be able to export the filtered log as a file (CSV). Cells that start with `=`, `+`, `-`, `@` or a tab MUST be neutralised so a typed username cannot run as a spreadsheet formula.

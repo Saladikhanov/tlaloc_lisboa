@@ -21,14 +21,14 @@ Approximate location comes from the headers Vercel adds to every request (`x-ver
 12 months. Older rows are not shown or exported, and are deleted whenever someone signs in.
 
 ## Master admin hidden by default
-Master admin sign-ins, sessions and visits are recorded but hidden from the lists, overview and export unless "Include master admin" is switched on.
+Master admin sign-ins, sessions and visits are recorded but hidden from the lists, overview and export unless "Include master admin" is switched on. Failed and blocked attempts against the master username are always shown.
 
 ## Telegram alerts (separate master bot)
 Set `MASTER_TELEGRAM_BOT_TOKEN` and `MASTER_TELEGRAM_CHAT_ID` (see `.env.example`). This is a different bot from the staff alert bot. If either is empty nothing is sent and nothing breaks. Alerts are plain text.
 
 | Alert | When |
 |---|---|
-| Sign-in from a new country | A successful sign-in from a country that account has not used before |
+| Sign-in from a new country | A successful sign-in from a country that account has not used before (an account's first sign-in is not flagged) |
 | Master account signed in | Any successful sign-in of the developer account |
 | Sign-in lock-out | Once, when repeated failed attempts reach the limit |
 | Reservation failed to save | Urgent; a guest reservation could not be stored |

@@ -40,15 +40,20 @@ const contextFields = (ctx: RequestContext) => ({
   device: ctx.device,
 });
 
-/** True when this username has never signed in successfully from this country before. Unknown country is never "new". */
+/**
+ * True when this account has signed in before, but never from this country. An account's first recorded sign-in
+ * is not "new" (nothing to compare with: every existing account would raise one when this feature ships), and an
+ * unknown country is never "new".
+ */
 export async function isNewCountry(username: string, country: string | null): Promise<boolean> {
   if (!prisma || !country) return false;
   try {
-    const seen = await prisma.adminAccessEvent.findFirst({
-      where: { username: cut(username), outcome: "success", country },
-      select: { id: true },
-    });
-    return !seen;
+    const name = cut(username);
+    const [fromHere, any] = await Promise.all([
+      prisma.adminAccessEvent.findFirst({ where: { username: name, outcome: "success", country }, select: { id: true } }),
+      prisma.adminAccessEvent.findFirst({ where: { username: name, outcome: "success" }, select: { id: true } }),
+    ]);
+    return !fromHere && Boolean(any);
   } catch (error) {
     console.error("Access log new-country check failed", error);
     return false;
@@ -223,9 +228,13 @@ function dateRange(from?: string | null, to?: string | null): Prisma.DateTimeFil
   return range;
 }
 
-/** Excludes master (developer) activity unless asked; a null role (unknown username) counts as regular. */
+/**
+ * Excludes master (developer) sign-ins and sign-outs unless asked; a null role (unknown username) counts as regular.
+ * Failed and blocked attempts are always shown, also against the master username: an attack on that account is
+ * exactly what this log is for.
+ */
 const masterFilter = (includeMaster: boolean): Prisma.AdminAccessEventWhereInput =>
-  includeMaster ? {} : { OR: [{ role: null }, { role: { not: "developer" } }] };
+  includeMaster ? {} : { OR: [{ role: null }, { role: { not: "developer" } }, { outcome: { in: ["failed", "blocked"] } }] };
 
 export type AccessFilters = {
   username?: string;

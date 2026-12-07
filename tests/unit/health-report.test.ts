@@ -6,6 +6,7 @@ vi.mock("@/lib/master-alert", () => ({ sendMasterAlert: (text: string) => sendMa
 type Row = { key: string; status: string; lastAlertAt: Date | null; count: number; severity: string; firstSeenAt: Date; lastUsername: string | null };
 const rows = new Map<string, Row>();
 let dbDown = false;
+let raceOnCreate = false;
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -17,6 +18,8 @@ vi.mock("@/lib/prisma", () => ({
       create: async ({ data }: { data: Row & { severity: string } }) => {
         const row = { ...data, count: 1, firstSeenAt: new Date(), status: "open" };
         rows.set(data.key, row);
+        // Another request created the same row first: the database refuses the second one.
+        if (raceOnCreate) throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
         return row;
       },
       update: async ({ where, data }: { where: { key: string }; data: Record<string, unknown> }) => {
@@ -38,6 +41,7 @@ describe("reportProblem", () => {
   beforeEach(() => {
     rows.clear();
     dbDown = false;
+    raceOnCreate = false;
     sendMasterAlert.mockClear();
   });
 
@@ -57,6 +61,14 @@ describe("reportProblem", () => {
     await reportProblem(down);
     expect(sendMasterAlert).toHaveBeenCalledTimes(1);
     expect(sendMasterAlert.mock.calls[0][0]).toContain("Not recorded in the Health view");
+  });
+
+  it("counts a simultaneous first occurrence on the existing row instead of claiming the database is down", async () => {
+    raceOnCreate = true;
+    await reportProblem({ ...input, place: "/api/race" });
+    expect(rows.get("reservation_failed|/api/race|Error")?.count).toBe(2);
+    expect(sendMasterAlert).toHaveBeenCalledTimes(1);
+    expect(sendMasterAlert.mock.calls[0][0]).not.toContain("Not recorded");
   });
 
   it("never throws, even when sending the alert fails", async () => {

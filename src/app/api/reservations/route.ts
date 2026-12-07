@@ -90,8 +90,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: errorMessage, code: "slot_unavailable" }, { status: 400 });
   }
 
+  let saved = false;
   try {
     const reservation = await createReservation(payload as ReservationPayload);
+    saved = true;
 
     // The booking is always saved and staff are always alerted; only the guest copy is rationed.
     const guestEmail = reservation.email?.trim() ?? "";
@@ -118,14 +120,25 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
-    // The master admin is told right away; no guest details go in the report.
-    reportProblemLater({
-      kind: "reservation_failed",
-      place: "/api/reservations",
-      message: error instanceof Error ? error.message : "Could not store reservation.",
-      errorName: error instanceof Error ? error.name : "Error",
-      severity: "urgent",
-    });
+    // The master admin is told right away. Only a failure to save the reservation is urgent; anything after the
+    // reservation was stored (booking record, emails) is a normal problem, because the booking itself is safe.
+    reportProblemLater(
+      saved
+        ? {
+            kind: "server_error",
+            place: "/api/reservations (after the reservation was saved)",
+            message: error instanceof Error ? error.message : "Unknown error",
+            errorName: error instanceof Error ? error.name : "Error",
+            severity: "normal",
+          }
+        : {
+            kind: "reservation_failed",
+            place: "/api/reservations",
+            message: error instanceof Error ? error.message : "Could not store reservation.",
+            errorName: error instanceof Error ? error.name : "Error",
+            severity: "urgent",
+          },
+    );
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not store reservation." },
       { status: 500 },

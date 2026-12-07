@@ -33,23 +33,35 @@ export async function reportProblem(input: ReportInput): Promise<void> {
       const existing = await prisma.healthProblem.findUnique({ where: { key } });
       const alert = shouldAlert(existing, now);
 
-      const saved = existing
-        ? await prisma.healthProblem.update({
-            where: { key },
-            data: {
-              count: { increment: 1 },
-              lastSeenAt: now,
-              message: message.slice(0, MAX_MESSAGE),
-              status: "open",
-              resolvedAt: null,
-              severity: severity === "urgent" ? "urgent" : existing.severity,
-              ...(username ? { lastUsername: username } : {}),
-              ...(alert ? { lastAlertAt: now } : {}),
-            },
-          })
-        : await prisma.healthProblem.create({
+      const bump = (current: { severity: string }) =>
+        prisma!.healthProblem.update({
+          where: { key },
+          data: {
+            count: { increment: 1 },
+            lastSeenAt: now,
+            message: message.slice(0, MAX_MESSAGE),
+            status: "open",
+            resolvedAt: null,
+            severity: severity === "urgent" ? "urgent" : current.severity,
+            ...(username ? { lastUsername: username } : {}),
+            ...(alert ? { lastAlertAt: now } : {}),
+          },
+        });
+
+      let saved;
+      if (existing) {
+        saved = await bump(existing);
+      } else {
+        try {
+          saved = await prisma.healthProblem.create({
             data: { key, kind: input.kind, severity, place, message, lastUsername: username, lastAlertAt: now },
           });
+        } catch (error) {
+          // Two first occurrences at the same moment: the other one created the row, so count this one on it.
+          if ((error as { code?: string } | null)?.code !== "P2002") throw error;
+          saved = await bump({ severity });
+        }
+      }
 
       if (alert) {
         text = buildProblemText({
