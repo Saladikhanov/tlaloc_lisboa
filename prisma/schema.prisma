@@ -299,3 +299,80 @@ model BookingAttempt {
   @@index([email, createdAt])
   @@index([createdAt])
 }
+
+// Feature 018: master-admin access log. Append-only history, pruned after 12 months. No passwords or tokens.
+model AdminSession {
+  id             String    @id @default(cuid())
+  username       String
+  role           String
+  ip             String
+  country        String?
+  region         String?
+  city           String?
+  browser        String
+  os             String
+  device         String
+  userAgent      String
+  startedAt      DateTime  @default(now())
+  lastActivityAt DateTime  @default(now())
+  endedAt        DateTime?
+  endReason      String?
+
+  @@index([startedAt(sort: Desc)])
+  @@index([username, startedAt(sort: Desc)])
+  @@index([role, startedAt(sort: Desc)])
+}
+
+model AdminAccessEvent {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  outcome     String
+  username    String
+  role        String?
+  sessionId   String?
+  ip          String
+  country     String?
+  region      String?
+  city        String?
+  browser     String
+  os          String
+  device      String
+  newLocation Boolean  @default(false)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([username, createdAt(sort: Desc)])
+  @@index([outcome, createdAt(sort: Desc)])
+  @@index([ip, outcome, createdAt])
+}
+
+model AdminAreaVisit {
+  id        String   @id @default(cuid())
+  sessionId String
+  username  String
+  role      String
+  area      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([sessionId, createdAt])
+  @@index([area, createdAt])
+}
+
+// Recurring failures grouped by place and kind; the only table the interface may update (resolve).
+model HealthProblem {
+  id           String    @id @default(cuid())
+  key          String    @unique
+  kind         String
+  severity     String
+  place        String
+  message      String
+  count        Int       @default(1)
+  firstSeenAt  DateTime  @default(now())
+  lastSeenAt   DateTime  @default(now())
+  lastAlertAt  DateTime?
+  lastUsername String?
+  status       String    @default("open")
+  resolvedAt   DateTime?
+
+  @@index([status, lastSeenAt(sort: Desc)])
+}

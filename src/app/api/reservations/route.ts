@@ -1,3 +1,4 @@
+import { reportProblemLater } from "@/lib/health-report";
 import { NextResponse } from "next/server";
 import { createReservation } from "@/lib/reservation-store";
 import {
@@ -117,6 +118,14 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
+    // The master admin is told right away; no guest details go in the report.
+    reportProblemLater({
+      kind: "reservation_failed",
+      place: "/api/reservations",
+      message: error instanceof Error ? error.message : "Could not store reservation.",
+      errorName: error instanceof Error ? error.name : "Error",
+      severity: "urgent",
+    });
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not store reservation." },
       { status: 500 },

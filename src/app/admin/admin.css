@@ -2613,3 +2613,263 @@ html:has(.admin-app) {
     grid-column: auto;
   }
 }
+
+/* ------------------------------------------------------------------------------------------
+ * Access log (feature 018): master admin only. Reuses cards, tables and chips of the Usage tab.
+ * ---------------------------------------------------------------------------------------- */
+.admin-ui .admin-access,
+.admin-ui .admin-access-stack {
+  display: grid;
+  gap: 1rem;
+}
+.admin-ui .admin-access-card {
+  display: grid;
+  gap: 0.75rem;
+}
+.admin-ui .admin-access-card h3 {
+  margin: 0;
+}
+.admin-ui .admin-access-loading {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.admin-ui .admin-access-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.6rem;
+}
+.admin-ui .admin-access-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.admin-ui .admin-access-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.admin-ui .admin-access-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--a-accent);
+}
+.admin-ui .admin-access-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--a-line);
+  border-radius: 2px;
+  background: var(--a-surface-2);
+  width: fit-content;
+}
+.admin-ui .admin-access-seg-btn {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--a-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-ui .admin-access-seg-btn {
+  touch-action: manipulation;
+}
+.admin-ui .admin-access-seg-btn:hover:not([aria-pressed="true"]) {
+  background: var(--a-surface);
+}
+.admin-ui .admin-access-seg-btn[aria-pressed="true"] {
+  background: var(--a-accent);
+  color: var(--a-on-accent);
+}
+.admin-ui .admin-access-table td {
+  vertical-align: top;
+}
+.admin-ui .admin-access-table .admin-chip + .admin-chip {
+  margin-left: 0.35rem;
+}
+.admin-ui .admin-access-mono {
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+.admin-ui .admin-access-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 24px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.admin-ui .admin-access-link:hover {
+  text-decoration-thickness: 2px;
+}
+@media (pointer: coarse) {
+  .admin-ui .admin-access-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+/* Usernames and error messages are typed by other people: long values wrap instead of widening the page. */
+.admin-ui :is(.admin-access-table td, .admin-access-timeline li, .admin-access-problems li, .admin-access-people li) {
+  overflow-wrap: anywhere;
+}
+.admin-ui .admin-chip--warn {
+  background: var(--a-warn-bg);
+  color: var(--a-warn-fg);
+}
+.admin-ui .admin-access-live {
+  margin: 0;
+}
+.admin-ui .admin-access-people li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.admin-ui .admin-access-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-ui .admin-access-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+.admin-ui .admin-access-figures dt {
+  color: var(--a-muted);
+  font-size: 0.85rem;
+}
+.admin-ui .admin-access-figures dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.admin-ui :is(.admin-access-bars, .admin-access-days) {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-ui :is(.admin-access-bars, .admin-access-days) li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+.admin-ui .admin-access-bar {
+  display: block;
+  height: 0.7rem;
+  background: var(--a-surface-2);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.admin-ui .admin-access-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--a-accent);
+}
+.admin-ui .admin-access-bar-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.admin-ui .admin-access-failed {
+  font-weight: 700;
+}
+.admin-ui .admin-access-trail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.admin-ui .admin-access-timeline {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-ui .admin-access-timeline li {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.admin-ui .admin-access-time {
+  color: var(--a-muted);
+  font-variant-numeric: tabular-nums;
+}
+.admin-ui .admin-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .admin-ui :is(.admin-access-bars, .admin-access-days) li {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+  .admin-ui :is(.admin-access-bars, .admin-access-days) .admin-access-bar-num {
+    grid-column: 1 / -1;
+  }
+  .admin-ui .admin-access-timeline li {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-ui .admin-access-loading {
+    transition: none;
+  }
+}
+
+.admin-ui .admin-access-narrow {
+  max-width: 14rem;
+}
+.admin-ui .admin-access-problems {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-ui .admin-access-problems li {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--a-line);
+}
+.admin-ui .admin-access-problems li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.admin-ui .admin-access-problem-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.admin-ui .admin-access-problems p {
+  margin: 0;
+}

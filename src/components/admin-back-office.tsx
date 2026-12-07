@@ -1,8 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import AdminMessageUsage from "@/components/admin-message-usage";
+import { useAdminActivity } from "@/components/use-admin-activity";
+import { useAdminHealthReporter } from "@/components/use-admin-health-reporter";
+import { useAdminRole } from "@/components/use-admin-role";
 import AdminNotificationCenter from "@/components/admin-notification-center";
 import AdminAlert from "@/components/admin-alert";
 import AdminDialog from "@/components/admin-dialog";
@@ -205,7 +209,11 @@ type TabId =
   | "hours"
   | "security"
   | "notifications"
-  | "usage";
+  | "usage"
+  | "access";
+// Master admin only, so it is loaded when that tab is opened instead of with everyone's back office.
+const AdminAccessLog = dynamic(() => import("@/components/admin-access-log"));
+
 type DeleteReservationModalState = {
   id: string;
   guestName: string;
@@ -227,6 +235,7 @@ const adminTabIds: TabId[] = [
   "hours",
   "notifications",
   "usage",
+  "access",
 ];
 
 const getTabFromSearchParams = (searchParams: Pick<URLSearchParams, "get">): TabId | null => {
@@ -585,6 +594,7 @@ const toRewardEmailUrl = (
 
 export default function AdminBackOffice() {
   const searchParams = useSearchParams();
+  const { isMaster: isMasterAdmin, loaded: roleLoaded } = useAdminRole();
   const [activeTab, setActiveTab] = useState<TabId>(() => getTabFromSearchParams(searchParams) ?? "reservations");
   const [isMenuEditMode, setIsMenuEditMode] = useState(false);
   const [expandedSectionId, setExpandedSectionId] = useState<string | null>(null);
@@ -1380,6 +1390,18 @@ export default function AdminBackOffice() {
   useEffect(() => {
     void loadAll(true);
   }, [loadAll]);
+
+  // Count the open area for the access log. Not before the role is known, and never the master-only tab for anyone else.
+  useAdminActivity(activeTab, roleLoaded && (isMasterAdmin || activeTab !== "access"));
+  // Tell the master admin about crashes and failed admin requests (5xx) in this screen.
+  useAdminHealthReporter(activeTab);
+
+  // The access log is for the master admin only; anyone else who opens its address lands on reservations.
+  useEffect(() => {
+    if (roleLoaded && !isMasterAdmin && activeTab === "access") {
+      setActiveTab("reservations");
+    }
+  }, [roleLoaded, isMasterAdmin, activeTab]);
 
   useEffect(() => {
     const nextTab = getTabFromSearchParams(searchParams) ?? "reservations";
@@ -3330,6 +3352,8 @@ export default function AdminBackOffice() {
       ) : null}
 
       {activeTab === "usage" ? <AdminMessageUsage /> : null}
+
+      {activeTab === "access" && isMasterAdmin ? <AdminAccessLog /> : null}
 
       {activeTab === "hours" ? (
         <section className="card">
