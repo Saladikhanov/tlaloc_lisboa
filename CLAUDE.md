@@ -5,7 +5,8 @@ Next.js 16 App Router · React 19 · TypeScript · Prisma 7/PostgreSQL · next-i
 
 ## Commands
 - `npm run dev` — dev server
-- `npm run lint`, `npm run build` — required before merge
+- `npm run lint`, `npm test`, `npm run build` — required before merge
+- `npm test` — unit tests (Vitest, `tests/unit/<module>.test.ts`); `npm run test:changed` — only tests affected by uncommitted changes
 - `npm run prisma:migrate` — create/apply migrations
 
 ## Layout

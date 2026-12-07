@@ -16,6 +16,13 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Tests
+
+```bash
+npm test               # all unit tests (no database or .env needed)
+npm run test:changed   # only tests affected by uncommitted changes
+```
+
 ## Implemented now (MVP)
 
 - `src/app/[locale]/menu/page.tsx`: mobile-friendly QR menu.
