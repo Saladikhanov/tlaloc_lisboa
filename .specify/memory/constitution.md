@@ -79,10 +79,16 @@ abstraction without a stated need in the plan. Keep the project a single deploya
 
 - Work follows Spec Kit: `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` →
   `/speckit-tasks` → `/speckit-implement`. Specs live in `specs/<NNN-feature>/`.
-- Before merging: `npm run lint` and `npm run build` must pass. The project has no
-  automated test suite yet; each spec must therefore define manual acceptance steps, and
-  any non-trivial pure logic (e.g. availability, rewards) should be introduced with tests
-  when a test runner is added.
+- The project has an automated unit test suite: Vitest, one file per module at
+  `tests/unit/<module>.test.ts`. `npm test` runs all of it; `npm run test:changed` runs only the
+  tests affected by uncommitted changes and is for quick feedback, not a replacement for
+  `npm test`.
+- Before merging: `npm run lint`, `npm test` and `npm run build` MUST pass.
+- Non-trivial pure logic in `src/lib` (availability, validation, billing periods, status rules)
+  MUST ship with tests in the same change. Tests run without a database, network or `.env`;
+  store modules are mocked or left out of scope.
+- Tests do not replace manual acceptance steps: each spec still defines them for UI and flows the
+  unit tests do not cover.
 - Commits use short, imperative messages (conventional prefixes like `feat:`/`chore:`
   are welcome).
 - Plans must include a "Constitution Check" against the principles above.
@@ -93,4 +99,4 @@ This constitution supersedes ad-hoc practice. Amendments are made via
 `/speckit-constitution`, with a version bump and a note on what changed and why. Any
 deviation from a principle must be justified in the relevant plan's complexity section.
 
-**Version**: 1.4.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-12-06
+**Version**: 1.5.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-12-07
