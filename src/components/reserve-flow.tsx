@@ -6,6 +6,7 @@ import { useLocale } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { isValidEmail } from "@/lib/email-validation";
 import { suggestEmailFix } from "@/lib/email-typo";
+import { isValidPhone, sanitizePhoneInput } from "@/lib/phone-validation";
 import type { Locale } from "@/lib/types";
 
 type WorkingHoursEntry = {
@@ -28,6 +29,31 @@ type SuccessReservationSummary = {
   phone: string;
   hasEmail: boolean;
 } | null;
+
+type FieldState = "valid" | "invalid" | null;
+
+// Circle with a check (valid) or a cross (invalid). The shape differs, so state never relies on colour alone;
+// the error text under the field is what assistive tech reads.
+function FieldStatusIcon({ state }: { state: FieldState }) {
+  if (!state) return null;
+  return (
+    <svg
+      className={`reserve-status reserve-status-${state}`}
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="12" cy="12" r="11" fill="currentColor" />
+      {state === "valid" ? (
+        <path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
 
 type ReserveText = {
   title: string;
@@ -68,6 +94,7 @@ type ReserveText = {
   selectDateFirst: string;
   selectTimeFirst: string;
   requiredError: string;
+  completeToSend: string;
   previousMonth: string;
   nextMonth: string;
   guestOne: string;
@@ -170,6 +197,7 @@ const texts = {
     selectDateFirst: "Pick a date first.",
     selectTimeFirst: "Pick a time first.",
     requiredError: "Please complete all required fields.",
+    completeToSend: "Add your name and a phone number to send your request.",
     nameError: "Enter your full name.",
     phoneError: "Enter a phone or WhatsApp number so we can confirm your table.",
     emailError: "Enter a valid email address, or leave the field empty.",
@@ -223,6 +251,7 @@ const texts = {
     selectDateFirst: "Escolha primeiro uma data.",
     selectTimeFirst: "Escolha primeiro uma hora.",
     requiredError: "Preencha todos os campos obrigatórios.",
+    completeToSend: "Indique o seu nome e um telefone para enviar o pedido.",
     nameError: "Indique o seu nome completo.",
     phoneError: "Indique um telefone ou WhatsApp para podermos confirmar a mesa.",
     emailError: "Indique um email válido ou deixe o campo vazio.",
@@ -283,6 +312,7 @@ export default function ReserveFlow() {
   const [successSummary, setSuccessSummary] = useState<SuccessReservationSummary>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({ name: false, phone: false, email: false });
+  const [touched, setTouched] = useState({ name: false, phone: false, email: false });
   const [emailDomainRejected, setEmailDomainRejected] = useState(false);
   const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState("");
@@ -454,6 +484,36 @@ export default function ReserveFlow() {
     }
   };
 
+  const nameState: FieldState = fieldErrors.name
+    ? "invalid"
+    : touched.name
+      ? fullName.trim().length >= 2
+        ? "valid"
+        : "invalid"
+      : null;
+  const phoneState: FieldState = fieldErrors.phone
+    ? "invalid"
+    : touched.phone
+      ? isValidPhone(phone)
+        ? "valid"
+        : "invalid"
+      : null;
+  // The email is optional: empty stays neutral.
+  const emailState: FieldState = fieldErrors.email
+    ? "invalid"
+    : touched.email && email.trim()
+      ? isValidEmail(email)
+        ? "valid"
+        : "invalid"
+      : null;
+
+  // The send button stays off until every required value is good; the email may stay empty.
+  const canSubmit =
+    Boolean(selectedDate && selectedTime && selectedGuests) &&
+    fullName.trim().length >= 2 &&
+    isValidPhone(phone) &&
+    (!email.trim() || isValidEmail(email));
+
   // After a step change, move focus to the new step's heading once it has appeared, so keyboard
   // and screen reader users land on it. Not on first load, and not when the success dialog opens.
   useEffect(() => {
@@ -491,7 +551,7 @@ export default function ReserveFlow() {
       return;
     }
     const nameMissing = !fullName.trim();
-    const phoneMissing = !phone.trim();
+    const phoneMissing = !isValidPhone(phone);
     const emailInvalid = Boolean(email.trim()) && !isValidEmail(email);
     if (nameMissing || phoneMissing || emailInvalid) {
       setFieldErrors({ name: nameMissing, phone: phoneMissing, email: emailInvalid });
@@ -533,6 +593,9 @@ export default function ReserveFlow() {
             message: t.slotTaken,
             variant: "full",
           });
+        } else if (json.code === "invalid_phone") {
+          setFieldErrors((prev) => ({ ...prev, phone: true }));
+          phoneInputRef.current?.focus();
         } else if (json.code === "email_domain") {
           setEmailDomainRejected(true);
           setFieldErrors((prev) => ({ ...prev, email: true }));
@@ -564,6 +627,7 @@ export default function ReserveFlow() {
       setOtherInfo("");
       setMessage("");
       setFieldErrors({ name: false, phone: false, email: false });
+      setTouched({ name: false, phone: false, email: false });
       setCurrentStep(1);
       setIsSuccessModalOpen(true);
     } catch {
@@ -885,22 +949,30 @@ export default function ReserveFlow() {
               <div className="reserve-fields">
                 <div className="reserve-field">
                   <label htmlFor="reserve-name">{t.fullName}</label>
-                  <input
-                    id="reserve-name"
-                    name="name"
-                    ref={nameInputRef}
-                    enterKeyHint="next"
-                    onKeyDown={focusNextOnEnter(phoneInputRef)}
-                    autoComplete="name"
-                    aria-required="true"
-                    aria-invalid={fieldErrors.name}
-                    aria-describedby={fieldErrors.name ? "reserve-name-error" : undefined}
-                    value={fullName}
-                    onChange={(event) => {
-                      setFullName(event.target.value);
-                      setFieldErrors((prev) => ({ ...prev, name: false }));
-                    }}
-                  />
+                  <div className="reserve-input-wrap">
+                    <input
+                      id="reserve-name"
+                      name="name"
+                      ref={nameInputRef}
+                      className={nameState ? "has-status" : undefined}
+                      onBlur={() => {
+                        setTouched((prev) => ({ ...prev, name: true }));
+                        setFieldErrors((prev) => ({ ...prev, name: fullName.trim().length < 2 }));
+                      }}
+                      enterKeyHint="next"
+                      onKeyDown={focusNextOnEnter(phoneInputRef)}
+                      autoComplete="name"
+                      aria-required="true"
+                      aria-invalid={fieldErrors.name}
+                      aria-describedby={fieldErrors.name ? "reserve-name-error" : undefined}
+                      value={fullName}
+                      onChange={(event) => {
+                        setFullName(event.target.value);
+                        setFieldErrors((prev) => ({ ...prev, name: false }));
+                      }}
+                    />
+                    <FieldStatusIcon state={nameState} />
+                  </div>
                   {fieldErrors.name ? (
                     <p id="reserve-name-error" className="reserve-field-error">
                       {t.nameError}
@@ -909,24 +981,33 @@ export default function ReserveFlow() {
                 </div>
                 <div className="reserve-field">
                   <label htmlFor="reserve-phone">{t.phone}</label>
-                  <input
-                    id="reserve-phone"
-                    name="phone"
-                    ref={phoneInputRef}
-                    enterKeyHint="next"
-                    onKeyDown={focusNextOnEnter(emailInputRef)}
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    aria-required="true"
-                    aria-invalid={fieldErrors.phone}
-                    aria-describedby={fieldErrors.phone ? "reserve-phone-error" : undefined}
-                    value={phone}
-                    onChange={(event) => {
-                      setPhone(event.target.value);
-                      setFieldErrors((prev) => ({ ...prev, phone: false }));
-                    }}
-                  />
+                  <div className="reserve-input-wrap">
+                    <input
+                      id="reserve-phone"
+                      name="phone"
+                      ref={phoneInputRef}
+                      className={phoneState ? "has-status" : undefined}
+                      maxLength={24}
+                      onBlur={() => {
+                        setTouched((prev) => ({ ...prev, phone: true }));
+                        setFieldErrors((prev) => ({ ...prev, phone: !isValidPhone(phone) }));
+                      }}
+                      enterKeyHint="next"
+                      onKeyDown={focusNextOnEnter(emailInputRef)}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      aria-required="true"
+                      aria-invalid={fieldErrors.phone}
+                      aria-describedby={fieldErrors.phone ? "reserve-phone-error" : undefined}
+                      value={phone}
+                      onChange={(event) => {
+                        setPhone(sanitizePhoneInput(event.target.value));
+                        setFieldErrors((prev) => ({ ...prev, phone: false }));
+                      }}
+                    />
+                    <FieldStatusIcon state={phoneState} />
+                  </div>
                   {fieldErrors.phone ? (
                     <p id="reserve-phone-error" className="reserve-field-error">
                       {t.phoneError}
@@ -937,26 +1018,34 @@ export default function ReserveFlow() {
                   <label htmlFor="reserve-email">
                     {t.email} <span className="reserve-hint">({t.emailHint})</span>
                   </label>
-                  <input
-                    id="reserve-email"
-                    name="email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    ref={emailInputRef}
-                    enterKeyHint="next"
-                    onKeyDown={focusNextOnEnter(otherInfoRef)}
-                    aria-invalid={fieldErrors.email}
-                    aria-describedby={fieldErrors.email ? "reserve-email-error" : undefined}
-                    value={email}
-                    onChange={(event) => {
-                      setEmail(event.target.value);
-                      setFieldErrors((prev) => ({ ...prev, email: false }));
-                      setEmailDomainRejected(false);
-                      setEmailSuggestion(null);
-                    }}
-                    onBlur={() => setEmailSuggestion(isValidEmail(email) ? suggestEmailFix(email) : null)}
-                  />
+                  <div className="reserve-input-wrap">
+                    <input
+                      id="reserve-email"
+                      name="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      ref={emailInputRef}
+                      className={emailState ? "has-status" : undefined}
+                      enterKeyHint="next"
+                      onKeyDown={focusNextOnEnter(otherInfoRef)}
+                      aria-invalid={fieldErrors.email}
+                      aria-describedby={fieldErrors.email ? "reserve-email-error" : undefined}
+                      value={email}
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+                        setFieldErrors((prev) => ({ ...prev, email: false }));
+                        setEmailDomainRejected(false);
+                        setEmailSuggestion(null);
+                      }}
+                      onBlur={() => {
+                        setTouched((prev) => ({ ...prev, email: true }));
+                        setFieldErrors((prev) => ({ ...prev, email: Boolean(email.trim()) && !isValidEmail(email) }));
+                        setEmailSuggestion(isValidEmail(email) ? suggestEmailFix(email) : null);
+                      }}
+                    />
+                    <FieldStatusIcon state={emailState} />
+                  </div>
                   {fieldErrors.email ? (
                     <p id="reserve-email-error" className="reserve-field-error">
                       {emailDomainRejected ? t.emailDomainError : t.emailError}
@@ -1006,12 +1095,18 @@ export default function ReserveFlow() {
                 <button
                   className="btn btn-primary reserve-submit-btn"
                   type="button"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !canSubmit}
                   aria-busy={isSubmitting}
+                  aria-describedby={!canSubmit ? "reserve-submit-hint" : undefined}
                   onClick={submitReservation}
                 >
                   {isSubmitting ? t.sending : t.send}
                 </button>
+                {!canSubmit && !isSubmitting ? (
+                  <p id="reserve-submit-hint" className="reserve-submit-hint">
+                    {t.completeToSend}
+                  </p>
+                ) : null}
                 {message ? (
                   <p className="reserve-message" role="alert">
                     {message}

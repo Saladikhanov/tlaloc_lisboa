@@ -7,6 +7,7 @@ import {
 } from "@/lib/notifications";
 import type { ReservationPayload } from "@/lib/types";
 import { isValidEmail } from "@/lib/email-validation";
+import { isValidPhone } from "@/lib/phone-validation";
 import { getClientIp } from "@/lib/client-ip";
 import { isBookingRateLimited, looksLikeBot, mayEmailGuest, recordBooking } from "@/lib/booking-guard";
 import { emailDomainCanReceiveMail, isDisposableEmail } from "@/lib/email-domain-check";
@@ -40,6 +41,14 @@ export async function POST(request: Request) {
 
   if (payload.locale !== "en" && payload.locale !== "pt") {
     return NextResponse.json({ error: "locale must be 'en' or 'pt'" }, { status: 400 });
+  }
+
+  if (!isValidPhone(payload.phone as string)) {
+    const errorMessage =
+      payload.locale === "pt"
+        ? "Indique um número de telefone válido, só com números."
+        : "Enter a valid phone number, digits only.";
+    return NextResponse.json({ error: errorMessage, code: "invalid_phone" }, { status: 400 });
   }
 
   if (typeof payload.email === "string" && payload.email.trim() && !isValidEmail(payload.email)) {
