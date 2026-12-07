@@ -2616,27 +2616,115 @@ html:has(.admin-app) {
 
 /* ------------------------------------------------------------------------------------------
  * Access log (feature 018): master admin only. Reuses cards, tables and chips of the Usage tab.
+ * Phones (up to 640px): lists become cards, filters fold behind a button, nothing scrolls sideways.
  * ---------------------------------------------------------------------------------------- */
 .admin-ui .admin-access,
 .admin-ui .admin-access-stack {
   display: grid;
   gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
 }
 .admin-ui .admin-access-card {
   display: grid;
   gap: 0.75rem;
+  min-width: 0;
+}
+.admin-ui .admin-access-card > * {
+  min-width: 0;
 }
 .admin-ui .admin-access-card h3 {
   margin: 0;
+}
+.admin-ui .admin-access-title {
+  margin: 0;
+}
+.admin-ui .admin-access-state {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
 }
 .admin-ui .admin-access-loading {
   opacity: 0.55;
   transition: opacity 0.15s;
 }
+.admin-ui .admin-access-footnote {
+  margin: 0;
+}
+.admin-ui .admin-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* View switch and period: one segmented control */
+.admin-ui .admin-access-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--a-line);
+  border-radius: 2px;
+  background: var(--a-surface-2);
+  width: fit-content;
+  max-width: 100%;
+}
+.admin-ui .admin-access-seg--full {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: 100%;
+}
+.admin-ui .admin-access-seg-btn {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--a-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.admin-ui .admin-access-seg-btn:hover:not([aria-pressed="true"]) {
+  background: var(--a-surface);
+}
+.admin-ui .admin-access-seg-btn[aria-pressed="true"] {
+  background: var(--a-accent);
+  color: var(--a-on-accent);
+}
+
+/* Filters */
+.admin-ui .admin-access-filterbar {
+  display: grid;
+  gap: 0.6rem;
+}
+.admin-ui .admin-access-searchrow {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+.admin-ui .admin-access-search {
+  flex: 1;
+  min-width: 0;
+}
+.admin-ui .admin-access-filters-toggle {
+  flex-shrink: 0;
+  min-height: 44px;
+}
 .admin-ui .admin-access-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 0.6rem;
+}
+.admin-ui .admin-access-filters :is(input, select),
+.admin-ui .admin-access-search input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 .admin-ui .admin-access-toolbar {
   display: flex;
@@ -2657,43 +2745,14 @@ html:has(.admin-app) {
   height: 1.15rem;
   accent-color: var(--a-accent);
 }
-.admin-ui .admin-access-seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--a-line);
-  border-radius: 2px;
-  background: var(--a-surface-2);
-  width: fit-content;
+.admin-ui .admin-access-live {
+  margin: 0;
 }
-.admin-ui .admin-access-seg-btn {
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 0;
-  border-radius: 2px;
-  background: transparent;
-  color: var(--a-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+.admin-ui .admin-access-narrow {
+  max-width: 14rem;
 }
-.admin-ui .admin-access-seg-btn {
-  touch-action: manipulation;
-}
-.admin-ui .admin-access-seg-btn:hover:not([aria-pressed="true"]) {
-  background: var(--a-surface);
-}
-.admin-ui .admin-access-seg-btn[aria-pressed="true"] {
-  background: var(--a-accent);
-  color: var(--a-on-accent);
-}
-.admin-ui .admin-access-table td {
-  vertical-align: top;
-}
-.admin-ui .admin-access-table .admin-chip + .admin-chip {
-  margin-left: 0.35rem;
-}
+
+/* People, links, mono text */
 .admin-ui .admin-access-mono {
   font-variant-numeric: tabular-nums;
   word-break: break-all;
@@ -2707,37 +2766,18 @@ html:has(.admin-app) {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
-  min-height: 24px;
   text-align: left;
   overflow-wrap: anywhere;
+  cursor: pointer;
+  min-height: 24px;
   touch-action: manipulation;
 }
 .admin-ui .admin-access-link:hover {
   text-decoration-thickness: 2px;
 }
-@media (pointer: coarse) {
-  .admin-ui .admin-access-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-}
-/* Usernames and error messages are typed by other people: long values wrap instead of widening the page. */
-.admin-ui :is(.admin-access-table td, .admin-access-timeline li, .admin-access-problems li, .admin-access-people li) {
-  overflow-wrap: anywhere;
-}
 .admin-ui .admin-chip--warn {
   background: var(--a-warn-bg);
   color: var(--a-warn-fg);
-}
-.admin-ui .admin-access-live {
-  margin: 0;
-}
-.admin-ui .admin-access-people li {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
 }
 .admin-ui .admin-access-people {
   display: flex;
@@ -2747,10 +2787,17 @@ html:has(.admin-app) {
   padding: 0;
   list-style: none;
 }
-.admin-ui .admin-access-figures {
+.admin-ui .admin-access-people li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+/* Summary figures */
+.admin-ui .admin-access-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem 1.5rem;
   margin: 0;
 }
 .admin-ui .admin-access-figures dt {
@@ -2763,18 +2810,20 @@ html:has(.admin-app) {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.admin-ui :is(.admin-access-bars, .admin-access-days) {
+
+/* Area bars: one line per area */
+.admin-ui .admin-access-bars {
   display: grid;
   gap: 0.55rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.admin-ui :is(.admin-access-bars, .admin-access-days) li {
+.admin-ui .admin-access-bars li {
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 6.75rem minmax(2rem, 1fr) auto;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.6rem;
 }
 .admin-ui .admin-access-bar {
   display: block;
@@ -2786,20 +2835,110 @@ html:has(.admin-app) {
 .admin-ui .admin-access-bar > span {
   display: block;
   height: 100%;
+  min-width: 2px;
   background: var(--a-accent);
+}
+.admin-ui .admin-access-bar-label {
+  overflow-wrap: anywhere;
 }
 .admin-ui .admin-access-bar-num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  font-size: 0.9rem;
 }
-.admin-ui .admin-access-failed {
-  font-weight: 700;
+
+/* Sign-ins by day: a small column chart. Failed attempts are hatched, so it never relies on colour alone. */
+.admin-ui .admin-access-chart {
+  display: grid;
+  gap: 0.25rem;
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
+.admin-ui .admin-access-chart li {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  min-width: 0;
+}
+.admin-ui .admin-access-chart-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 2.25rem;
+  height: 6rem;
+  background: var(--a-surface-2);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.admin-ui .admin-access-chart-ok,
+.admin-ui .admin-access-key--ok {
+  background: var(--a-accent);
+}
+.admin-ui .admin-access-chart-failed,
+.admin-ui .admin-access-key--failed {
+  background: repeating-linear-gradient(135deg, var(--a-muted) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1px var(--a-muted);
+}
+.admin-ui .admin-access-chart-ok,
+.admin-ui .admin-access-chart-failed {
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+.admin-ui .admin-access-chart-label {
+  min-height: 1em;
+  font-size: 0.75rem;
+  color: var(--a-muted);
+  white-space: nowrap;
+}
+.admin-ui .admin-access-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--a-muted);
+}
+.admin-ui .admin-access-key {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 1px;
+}
+.admin-ui .admin-access-key--failed {
+  margin-left: 0.6rem;
+}
+
+/* Lists: a table on wide screens, cards on phones */
+.admin-ui .admin-access-table td {
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.admin-ui .admin-access-table .admin-chip + .admin-chip {
+  margin-left: 0.35rem;
+}
+.admin-ui .admin-access-label {
+  display: none;
+}
+@media (min-width: 641px) {
+  .admin-ui .admin-access-state {
+    overflow-x: auto;
+  }
+}
+
+/* Trail and health */
 .admin-ui .admin-access-trail-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+}
+.admin-ui .admin-access-trail-head h3:focus-visible {
+  outline-offset: 4px;
 }
 .admin-ui .admin-access-timeline {
   display: grid;
@@ -2812,39 +2951,11 @@ html:has(.admin-app) {
   display: grid;
   grid-template-columns: 8.5rem minmax(0, 1fr);
   gap: 0.75rem;
+  overflow-wrap: anywhere;
 }
 .admin-ui .admin-access-time {
   color: var(--a-muted);
   font-variant-numeric: tabular-nums;
-}
-.admin-ui .admin-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-@media (max-width: 640px) {
-  .admin-ui :is(.admin-access-bars, .admin-access-days) li {
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-  }
-  .admin-ui :is(.admin-access-bars, .admin-access-days) .admin-access-bar-num {
-    grid-column: 1 / -1;
-  }
-  .admin-ui .admin-access-timeline li {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .admin-ui .admin-access-loading {
-    transition: none;
-  }
-}
-
-.admin-ui .admin-access-narrow {
-  max-width: 14rem;
 }
 .admin-ui .admin-access-problems {
   display: grid;
@@ -2859,6 +2970,7 @@ html:has(.admin-app) {
   justify-items: start;
   padding-top: 0.75rem;
   border-top: 1px solid var(--a-line);
+  overflow-wrap: anywhere;
 }
 .admin-ui .admin-access-problems li:first-child {
   padding-top: 0;
@@ -2872,4 +2984,137 @@ html:has(.admin-app) {
 }
 .admin-ui .admin-access-problems p {
   margin: 0;
+}
+
+@media (pointer: coarse) {
+  .admin-ui .admin-access-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* The glass top bar already says "Access log". */
+  .admin-ui .admin-access-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .admin-ui .admin-access-seg-btn {
+    padding: 0 0.25rem;
+  }
+  .admin-ui .admin-access-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-ui .admin-access-filters > :first-child {
+    grid-column: 1 / -1;
+  }
+  .admin-ui .admin-access-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-ui .admin-access-more {
+    width: 100%;
+  }
+  .admin-ui .admin-access-timeline li {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  /* Table rows become cards */
+  .admin-ui .admin-access-cards,
+  .admin-ui .admin-access-cards tbody {
+    display: grid;
+    gap: 0.6rem;
+    width: 100%;
+  }
+  .admin-ui .admin-access-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .admin-ui .admin-access-cards .admin-access-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.3rem 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--a-line);
+    border-radius: 2px;
+    background: var(--a-surface);
+  }
+  .admin-ui .admin-access-cards .admin-access-row td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .admin-ui .admin-access-cards .admin-access-row--event {
+    grid-template-areas:
+      "result when"
+      "user user"
+      "where ip"
+      "device device";
+  }
+  .admin-ui .admin-access-cards .admin-access-row--session {
+    grid-template-areas:
+      "result when"
+      "user length"
+      "where where"
+      "last last"
+      "device open";
+  }
+  .admin-ui .admin-access-cards .c-result {
+    grid-area: result;
+  }
+  .admin-ui .admin-access-cards .c-when {
+    grid-area: when;
+    text-align: right;
+    color: var(--a-muted);
+    font-size: 0.9rem;
+  }
+  .admin-ui .admin-access-cards .c-user {
+    grid-area: user;
+    font-size: 1.05rem;
+  }
+  .admin-ui .admin-access-cards .c-where {
+    grid-area: where;
+  }
+  .admin-ui .admin-access-cards .c-ip {
+    grid-area: ip;
+    text-align: right;
+    color: var(--a-muted);
+    font-size: 0.9rem;
+  }
+  .admin-ui .admin-access-cards .c-device {
+    grid-area: device;
+    color: var(--a-muted);
+    font-size: 0.9rem;
+  }
+  .admin-ui .admin-access-cards .c-length {
+    grid-area: length;
+    text-align: right;
+  }
+  .admin-ui .admin-access-cards .c-last {
+    grid-area: last;
+    color: var(--a-muted);
+    font-size: 0.9rem;
+  }
+  .admin-ui .admin-access-cards .c-open {
+    grid-area: open;
+    justify-self: end;
+  }
+  .admin-ui .admin-access-label {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-ui .admin-access-loading {
+    transition: none;
+  }
 }

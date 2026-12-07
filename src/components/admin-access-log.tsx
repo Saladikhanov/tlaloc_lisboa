@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 // Feature 018: the master admin's access log. English only, like the rest of the back office.
 
@@ -97,6 +97,23 @@ const STATUS_CHIP: Record<SessionRow["status"], { label: string; className: stri
   expired: { label: "Expired", className: "admin-chip--warn" },
 };
 
+// True on phone-sized screens. Filters fold away there, and lists become cards (see admin.css).
+const NARROW_QUERY = "(max-width: 640px)";
+function useNarrow(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      const query = window.matchMedia(NARROW_QUERY);
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    () => window.matchMedia(NARROW_QUERY).matches,
+    () => false,
+  );
+}
+
+const dayFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
+const formatDay = (isoDay: string) => dayFormat.format(new Date(`${isoDay}T12:00:00Z`));
+
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) throw new Error(String(response.status));
@@ -146,7 +163,7 @@ function LoadState({ loading, error, onRetry, children }: { loading: boolean; er
     );
   }
   return (
-    <div aria-busy={loading} className={loading ? "admin-access-loading" : undefined}>
+    <div aria-busy={loading} className={`admin-access-state${loading ? " admin-access-loading" : ""}`}>
       {children}
     </div>
   );
@@ -158,6 +175,31 @@ function IncludeMaster({ checked, onChange }: { checked: boolean; onChange: (val
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
       <span>Include master admin</span>
     </label>
+  );
+}
+
+/**
+ * Username search is always visible. The other filters sit in a row on wide screens and behind a "Filters"
+ * button on phones, so the list starts near the top of the screen instead of below four form fields.
+ */
+function FilterBar({ username, onUsername, activeCount, children }: { username: string; onUsername: (v: string) => void; activeCount: number; children: ReactNode }) {
+  const narrow = useNarrow();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="admin-access-filterbar">
+      <div className="admin-access-searchrow">
+        <label className="admin-field admin-access-search">
+          <span>Username</span>
+          <input type="search" name="username" value={username} onChange={(event) => onUsername(event.target.value)} autoComplete="off" spellCheck={false} />
+        </label>
+        {narrow ? (
+          <button type="button" className="btn btn-secondary admin-access-filters-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+            Filters{activeCount ? ` (${activeCount})` : ""}
+          </button>
+        ) : null}
+      </div>
+      {!narrow || open ? <div className="admin-access-filters">{children}</div> : null}
+    </div>
   );
 }
 
@@ -191,15 +233,14 @@ function SignIns({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: bo
   }, [query]);
 
   const items = [...(first.data?.items ?? []), ...extra];
+  const hasMore = cursor === undefined ? Boolean(first.data?.nextCursor) : Boolean(cursor);
 
   const loadMore = async () => {
     const after = cursor === undefined ? first.data?.nextCursor : cursor;
     if (!after) return;
     setLoadingMore(true);
     try {
-      const page = await getJson<{ items: EventRow[]; nextCursor: string | null }>(
-        `/api/admin/access-log/events?${toQuery({ ...filters, cursor: after })}`,
-      );
+      const page = await getJson<{ items: EventRow[]; nextCursor: string | null }>(`/api/admin/access-log/events?${toQuery({ ...filters, cursor: after })}`);
       setExtra((current) => [...current, ...page.items]);
       setCursor(page.nextCursor);
     } catch {
@@ -209,15 +250,9 @@ function SignIns({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: bo
     }
   };
 
-  const hasMore = cursor === undefined ? Boolean(first.data?.nextCursor) : Boolean(cursor);
-
   return (
     <section className="card admin-access-card" aria-label="Sign-ins">
-      <div className="admin-access-filters">
-        <label className="admin-field">
-          <span>Username</span>
-          <input type="search" name="username" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="off" spellCheck={false} />
-        </label>
+      <FilterBar username={username} onUsername={setUsername} activeCount={[outcome, from, to].filter(Boolean).length}>
         <label className="admin-field">
           <span>Result</span>
           <select value={outcome} onChange={(event) => setOutcome(event.target.value)}>
@@ -236,7 +271,7 @@ function SignIns({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: bo
           <span>To</span>
           <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         </label>
-      </div>
+      </FilterBar>
       <div className="admin-access-toolbar">
         <IncludeMaster checked={includeMaster} onChange={onIncludeMaster} />
         <a className="btn btn-secondary" href={`/api/admin/access-log/events?${toQuery({ ...filters, format: "csv" })}`} download>
@@ -248,43 +283,43 @@ function SignIns({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: bo
         {items.length === 0 && !first.loading ? (
           <p className="admin-usage-note">No sign-ins match these filters.</p>
         ) : (
-          <div className="admin-usage-scroll">
-            <table className="admin-usage-table admin-access-table">
-              <thead>
-                <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Result</th>
-                  <th scope="col">User</th>
-                  <th scope="col">Where</th>
-                  <th scope="col">IP</th>
-                  <th scope="col">Device</th>
+          <table className="admin-usage-table admin-access-table admin-access-cards">
+            <thead>
+              <tr>
+                <th scope="col">When</th>
+                <th scope="col">Result</th>
+                <th scope="col">User</th>
+                <th scope="col">Where</th>
+                <th scope="col">IP</th>
+                <th scope="col">Device</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((row) => (
+                <tr key={row.id} className="admin-access-row admin-access-row--event">
+                  <td className="c-when">{formatTime(row.createdAt)}</td>
+                  <td className="c-result">
+                    <span className={`admin-chip ${OUTCOME_CHIP[row.outcome].className}`}>{OUTCOME_CHIP[row.outcome].label}</span>
+                    {row.newLocation ? <span className="admin-chip admin-chip--new">New location</span> : null}
+                  </td>
+                  <td className="c-user">
+                    <PersonLink username={row.username} onOpen={onOpen} />
+                  </td>
+                  <td className="c-where">{place(row)}</td>
+                  <td className="c-ip admin-access-mono" translate="no">
+                    {row.ip}
+                  </td>
+                  <td className="c-device">
+                    {deviceLabel(row)}
+                    {row.device !== "unknown" ? <span className="admin-usage-detail"> ({row.device})</span> : null}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {items.map((row) => (
-                  <tr key={row.id}>
-                    <td>{formatTime(row.createdAt)}</td>
-                    <td>
-                      <span className={`admin-chip ${OUTCOME_CHIP[row.outcome].className}`}>{OUTCOME_CHIP[row.outcome].label}</span>
-                      {row.newLocation ? <span className="admin-chip admin-chip--new">New location</span> : null}
-                    </td>
-                    <td>
-                      <PersonLink username={row.username} onOpen={onOpen} />
-                    </td>
-                    <td>{place(row)}</td>
-                    <td className="admin-access-mono" translate="no">{row.ip}</td>
-                    <td>
-                      {deviceLabel(row)}
-                      {row.device !== "unknown" ? <span className="admin-usage-detail"> ({row.device})</span> : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
         {hasMore ? (
-          <button type="button" className="btn btn-secondary" onClick={loadMore} disabled={loadingMore}>
+          <button type="button" className="btn btn-secondary admin-access-more" onClick={loadMore} disabled={loadingMore}>
             {loadingMore ? "Loading…" : "Load more"}
           </button>
         ) : null}
@@ -302,26 +337,30 @@ function Overview({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: b
   const custom = period === "custom";
   const query = toQuery({ period, from: custom ? from : undefined, to: custom ? to : undefined, includeMaster: includeMaster ? "1" : undefined });
   const { data, loading, error, reload } = useLoad<Usage>(`/api/admin/access-log/overview?${query}`);
-  const maxVisits = Math.max(1, ...(data?.areas.map((area) => area.visits) ?? [0]));
-  const maxDay = Math.max(1, ...(data?.signInsByDay.map((day) => day.success + day.failed) ?? [0]));
+
+  const used = data?.areas.filter((area) => area.visits > 0) ?? [];
+  const unused = data?.areas.filter((area) => area.visits === 0) ?? [];
+  const maxVisits = Math.max(1, ...used.map((area) => area.visits));
+  const days = data?.signInsByDay ?? [];
+  const maxDay = Math.max(1, ...days.map((day) => day.success + day.failed));
+  const totalIn = days.reduce((sum, day) => sum + day.success, 0);
+  const totalFailed = days.reduce((sum, day) => sum + day.failed, 0);
+  const labelEvery = Math.max(1, Math.ceil(days.length / 7));
 
   return (
     <div className="admin-access-stack">
       <section className="card admin-access-card" aria-label="Period">
-        <div className="admin-access-toolbar">
-          <div className="admin-access-seg" role="group" aria-label="Period">
-            {[
-              ["today", "Today"],
-              ["7d", "7 days"],
-              ["30d", "30 days"],
-              ["custom", "Custom"],
-            ].map(([id, label]) => (
-              <button key={id} type="button" className="admin-access-seg-btn" aria-pressed={period === id} onClick={() => setPeriod(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <IncludeMaster checked={includeMaster} onChange={onIncludeMaster} />
+        <div className="admin-access-seg admin-access-seg--full" role="group" aria-label="Period">
+          {[
+            ["today", "Today"],
+            ["7d", "7 days"],
+            ["30d", "30 days"],
+            ["custom", "Custom"],
+          ].map(([id, label]) => (
+            <button key={id} type="button" className="admin-access-seg-btn" aria-pressed={period === id} onClick={() => setPeriod(id)}>
+              {label}
+            </button>
+          ))}
         </div>
         {custom ? (
           <div className="admin-access-filters">
@@ -335,17 +374,33 @@ function Overview({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: b
             </label>
           </div>
         ) : null}
+        <IncludeMaster checked={includeMaster} onChange={onIncludeMaster} />
       </section>
 
       <LoadState loading={loading} error={error} onRetry={reload}>
         {data ? (
           <div className="admin-access-stack">
-            <section className="card admin-access-card" aria-label="Who is in now">
-              <h3>Online now</h3>
-              {data.activeNow.length === 0 ? (
-                <p className="admin-usage-note">Nobody has been active in the last 5 minutes.</p>
-              ) : (
-                <ul className="admin-access-people">
+            <section className="card admin-access-card" aria-label="Summary">
+              <dl className="admin-access-figures">
+                <div>
+                  <dt>Online now</dt>
+                  <dd>{data.activeNow.length}</dd>
+                </div>
+                <div>
+                  <dt>Signed in</dt>
+                  <dd>{totalIn}</dd>
+                </div>
+                <div>
+                  <dt>Failed attempts</dt>
+                  <dd>{totalFailed}</dd>
+                </div>
+                <div>
+                  <dt>Average session</dt>
+                  <dd>{data.sessionsPerPerson.length === 0 ? "None" : data.avgSessionMinutes === 0 ? "< 1 min" : formatMinutes(data.avgSessionMinutes)}</dd>
+                </div>
+              </dl>
+              {data.activeNow.length > 0 ? (
+                <ul className="admin-access-people" aria-label="Online now">
                   {data.activeNow.map((person, index) => (
                     <li key={`${person.username}-${index}`}>
                       <PersonLink username={person.username} onOpen={onOpen} />
@@ -353,92 +408,92 @@ function Overview({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: b
                     </li>
                   ))}
                 </ul>
+              ) : (
+                <p className="admin-usage-note">Nobody active in the last 5 minutes.</p>
               )}
-              <dl className="admin-access-figures">
-                <div>
-                  <dt>People who signed in</dt>
-                  <dd>{data.activePeople}</dd>
-                </div>
-                <div>
-                  <dt>Average session</dt>
-                  <dd>{data.sessionsPerPerson.length === 0 ? "No sessions" : data.avgSessionMinutes === 0 ? "Under 1 min" : formatMinutes(data.avgSessionMinutes)}</dd>
-                </div>
-              </dl>
             </section>
 
-            <section className="card admin-access-card" aria-label="Most used areas">
-              <h3>Areas, most used first</h3>
-              <ul className="admin-access-bars">
-                {data.areas.map((area) => (
-                  <li key={area.area}>
-                    <span className="admin-access-bar-label">{AREA_LABELS[area.area] ?? area.area}</span>
-                    <span className="admin-access-bar" aria-hidden="true">
-                      <span style={{ width: `${(area.visits / maxVisits) * 100}%`, minWidth: area.visits ? 2 : 0 }} />
-                    </span>
-                    <span className="admin-access-bar-num">
-                      {area.visits} {area.visits === 1 ? "visit" : "visits"}
-                      <span className="admin-usage-detail">
-                        {" "}
-                        · {area.people} {area.people === 1 ? "person" : "people"}
+            <section className="card admin-access-card" aria-label="Areas">
+              <h3>What is used</h3>
+              {used.length > 0 ? (
+                <ul className="admin-access-bars">
+                  {used.map((area) => (
+                    <li key={area.area}>
+                      <span className="admin-access-bar-label">{AREA_LABELS[area.area] ?? area.area}</span>
+                      <span className="admin-access-bar" aria-hidden="true">
+                        <span style={{ width: `${(area.visits / maxVisits) * 100}%` }} />
                       </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {data.areas.every((area) => area.visits === 0) ? (
-                <p className="admin-usage-note">No area visits in this period yet.</p>
+                      <span className="admin-access-bar-num">
+                        <strong>{area.visits}</strong>
+                        <span className="admin-usage-detail">
+                          {" "}
+                          {area.visits === 1 ? "visit" : "visits"} · {area.people} {area.people === 1 ? "person" : "people"}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="admin-usage-note">No area was opened in this period.</p>
+              )}
+              {unused.length > 0 && used.length > 0 ? (
+                <p className="admin-usage-note">
+                  <strong>Not opened:</strong> {unused.map((area) => AREA_LABELS[area.area] ?? area.area).join(", ")}
+                </p>
               ) : null}
             </section>
 
             <section className="card admin-access-card" aria-label="Sign-ins by day">
               <h3>Sign-ins by day</h3>
-              <ul className="admin-access-days">
-                {data.signInsByDay.map((day) => (
+              <ol className="admin-access-chart" style={{ gridTemplateColumns: `repeat(${Math.max(days.length, 1)}, minmax(0, 1fr))` }}>
+                {days.map((day, index) => (
                   <li key={day.date}>
-                    <span className="admin-access-bar-label">{day.date.slice(5)}</span>
-                    <span className="admin-access-bar" aria-hidden="true">
-                      <span style={{ width: `${((day.success + day.failed) / maxDay) * 100}%`, minWidth: day.success + day.failed ? 2 : 0 }} />
+                    <span className="admin-access-chart-bar" aria-hidden="true">
+                      <span className="admin-access-chart-failed" style={{ height: `${(day.failed / maxDay) * 100}%` }} />
+                      <span className="admin-access-chart-ok" style={{ height: `${(day.success / maxDay) * 100}%` }} />
                     </span>
-                    <span className="admin-access-bar-num">
-                      {day.success} in
-                      {day.failed ? <span className="admin-access-failed"> · {day.failed} failed</span> : null}
+                    <span className="admin-access-chart-label" aria-hidden="true">
+                      {index % labelEvery === 0 ? formatDay(day.date) : ""}
+                    </span>
+                    <span className="admin-visually-hidden">
+                      {formatDay(day.date)}: {day.success} signed in, {day.failed} failed
                     </span>
                   </li>
                 ))}
-              </ul>
+              </ol>
+              <p className="admin-access-legend">
+                <span className="admin-access-key admin-access-key--ok" aria-hidden="true" /> Signed in
+                <span className="admin-access-key admin-access-key--failed" aria-hidden="true" /> Failed
+              </p>
             </section>
 
-            <section className="card admin-access-card" aria-label="People">
-              <h3>People</h3>
-              {data.sessionsPerPerson.length === 0 ? (
-                <p className="admin-usage-note">No sessions in this period.</p>
-              ) : (
-                <div className="admin-usage-scroll">
-                  <table className="admin-usage-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">User</th>
-                        <th scope="col" className="admin-usage-num">
-                          Sessions
-                        </th>
-                        <th scope="col">Last seen</th>
+            {data.sessionsPerPerson.length > 0 ? (
+              <section className="card admin-access-card" aria-label="People">
+                <h3>People</h3>
+                <table className="admin-usage-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">User</th>
+                      <th scope="col" className="admin-usage-num">
+                        Sessions
+                      </th>
+                      <th scope="col">Last seen</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.sessionsPerPerson.map((person) => (
+                      <tr key={person.username}>
+                        <td>
+                          <PersonLink username={person.username} onOpen={onOpen} />
+                        </td>
+                        <td className="admin-usage-num">{person.sessions}</td>
+                        <td>{formatTime(person.lastSeen)}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {data.sessionsPerPerson.map((person) => (
-                        <tr key={person.username}>
-                          <td>
-                            <PersonLink username={person.username} onOpen={onOpen} />
-                          </td>
-                          <td className="admin-usage-num">{person.sessions}</td>
-                          <td>{formatTime(person.lastSeen)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ) : null}
           </div>
         ) : null}
       </LoadState>
@@ -454,7 +509,7 @@ function Sessions({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: b
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [extra, setExtra] = useState<SessionRow[]>([]);
-  const [cursor, setCursor] = useState<string | null | undefined>(undefined); // undefined: still on the first page
+  const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
 
   const filters = { username: username.trim() || undefined, status: status || undefined, from: from || undefined, to: to || undefined, includeMaster: includeMaster ? "1" : undefined };
@@ -474,9 +529,7 @@ function Sessions({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: b
     if (!after) return;
     setLoadingMore(true);
     try {
-      const page = await getJson<{ items: SessionRow[]; nextCursor: string | null }>(
-        `/api/admin/access-log/sessions?${toQuery({ ...filters, cursor: after })}`,
-      );
+      const page = await getJson<{ items: SessionRow[]; nextCursor: string | null }>(`/api/admin/access-log/sessions?${toQuery({ ...filters, cursor: after })}`);
       setExtra((current) => [...current, ...page.items]);
       setCursor(page.nextCursor);
     } catch {
@@ -489,13 +542,9 @@ function Sessions({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: b
   return (
     <section className="card admin-access-card" aria-label="Sessions">
       <p className="admin-access-live" aria-live="polite">
-        <strong>{first.data?.activeNow ?? 0}</strong> {first.data?.activeNow === 1 ? "session is" : "sessions are"} active now (activity in the last 5 minutes)
+        <strong>{first.data?.activeNow ?? 0}</strong> {first.data?.activeNow === 1 ? "session is" : "sessions are"} active now
       </p>
-      <div className="admin-access-filters">
-        <label className="admin-field">
-          <span>Username</span>
-          <input type="search" name="username" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="off" spellCheck={false} />
-        </label>
+      <FilterBar username={username} onUsername={setUsername} activeCount={[status, from, to].filter(Boolean).length}>
         <label className="admin-field">
           <span>Status</span>
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
@@ -514,63 +563,65 @@ function Sessions({ includeMaster, onIncludeMaster, onOpen }: { includeMaster: b
           <span>To</span>
           <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         </label>
-      </div>
-      <div className="admin-access-toolbar">
-        <IncludeMaster checked={includeMaster} onChange={onIncludeMaster} />
-      </div>
+      </FilterBar>
+      <IncludeMaster checked={includeMaster} onChange={onIncludeMaster} />
 
       <LoadState loading={first.loading} error={first.error} onRetry={first.reload}>
         {items.length === 0 && !first.loading ? (
           <p className="admin-usage-note">No sessions match these filters.</p>
         ) : (
-          <div className="admin-usage-scroll">
-            <table className="admin-usage-table admin-access-table">
-              <thead>
-                <tr>
-                  <th scope="col">Started</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">User</th>
-                  <th scope="col">Last activity</th>
-                  <th scope="col" className="admin-usage-num">
-                    Length
-                  </th>
-                  <th scope="col">Where</th>
-                  <th scope="col">Device</th>
-                  <th scope="col">
-                    <span className="admin-visually-hidden">Open</span>
-                  </th>
+          <table className="admin-usage-table admin-access-table admin-access-cards">
+            <thead>
+              <tr>
+                <th scope="col">Started</th>
+                <th scope="col">Status</th>
+                <th scope="col">User</th>
+                <th scope="col">Last activity</th>
+                <th scope="col" className="admin-usage-num">
+                  Length
+                </th>
+                <th scope="col">Where</th>
+                <th scope="col">Device</th>
+                <th scope="col">
+                  <span className="admin-visually-hidden">Open</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((row) => (
+                <tr key={row.id} className="admin-access-row admin-access-row--session">
+                  <td className="c-when">{formatTime(row.startedAt)}</td>
+                  <td className="c-result">
+                    <span className={`admin-chip ${STATUS_CHIP[row.status].className}`}>{STATUS_CHIP[row.status].label}</span>
+                  </td>
+                  <td className="c-user">
+                    <PersonLink username={row.username} onOpen={onOpen} />
+                  </td>
+                  <td className="c-last">
+                    <span className="admin-access-label">Last activity </span>
+                    {formatTime(row.lastActivityAt)}
+                  </td>
+                  <td className="c-length admin-usage-num">{formatMinutes(row.durationMinutes)}</td>
+                  <td className="c-where">
+                    {place(row)}
+                    <span className="admin-usage-detail admin-access-mono" translate="no">
+                      {" "}
+                      {row.ip}
+                    </span>
+                  </td>
+                  <td className="c-device">{deviceLabel(row)}</td>
+                  <td className="c-open">
+                    <button type="button" className="btn btn-secondary" onClick={() => onOpen({ kind: "session", id: row.id })}>
+                      Visits
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {items.map((row) => (
-                  <tr key={row.id}>
-                    <td>{formatTime(row.startedAt)}</td>
-                    <td>
-                      <span className={`admin-chip ${STATUS_CHIP[row.status].className}`}>{STATUS_CHIP[row.status].label}</span>
-                    </td>
-                    <td>
-                      <PersonLink username={row.username} onOpen={onOpen} />
-                    </td>
-                    <td>{formatTime(row.lastActivityAt)}</td>
-                    <td className="admin-usage-num">{formatMinutes(row.durationMinutes)}</td>
-                    <td>
-                      {place(row)}
-                      <span className="admin-usage-detail admin-access-mono" translate="no"> {row.ip}</span>
-                    </td>
-                    <td>{deviceLabel(row)}</td>
-                    <td>
-                      <button type="button" className="btn btn-secondary" onClick={() => onOpen({ kind: "session", id: row.id })}>
-                        Visits
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
         {hasMore ? (
-          <button type="button" className="btn btn-secondary" onClick={loadMore} disabled={loadingMore}>
+          <button type="button" className="btn btn-secondary admin-access-more" onClick={loadMore} disabled={loadingMore}>
             {loadingMore ? "Loading…" : "Load more"}
           </button>
         ) : null}
@@ -684,11 +735,22 @@ function Trail({ target, onClose }: { target: Exclude<TrailTarget, null>; onClos
   const url = target.kind === "person" ? `/api/admin/access-log/people/${encodeURIComponent(target.username)}` : `/api/admin/access-log/sessions/${encodeURIComponent(target.id)}`;
   const { data, loading, error, reload } = useLoad<PersonTrail | SessionTrail>(url);
   const title = target.kind === "person" ? target.username || "(empty)" : "Session visits";
+  const ref = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const targetKey = target.kind === "person" ? `p:${target.username}` : `s:${target.id}`;
+
+  // Opened from far down a long list: bring it into view and move focus to it.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [targetKey]);
 
   return (
-    <section className="card admin-access-card admin-access-trail" aria-label={`Trail for ${title}`}>
+    <section ref={ref} className="card admin-access-card admin-access-trail" aria-label={`Trail for ${title}`}>
       <div className="admin-access-trail-head">
-        <h3>{target.kind === "person" ? `Trail for ${title}` : title}</h3>
+        <h3 ref={headingRef} tabIndex={-1}>
+          {target.kind === "person" ? `Trail for ${title}` : title}
+        </h3>
         <button type="button" className="btn btn-secondary" onClick={onClose}>
           Close
         </button>
@@ -753,14 +815,9 @@ export default function AdminAccessLog() {
 
   return (
     <div className="admin-access">
-      <header className="admin-usage-head">
-        <h2>Access log</h2>
-        <p className="admin-usage-note">
-          Who signs in, from where, and what they use. Only you can see this. Entries are kept for 12 months.
-        </p>
-      </header>
+      <h2 className="admin-access-title">Access log</h2>
 
-      <nav className="admin-access-seg" aria-label="Access log views">
+      <nav className="admin-access-seg admin-access-seg--full" aria-label="Access log views">
         {VIEWS.map((item) => (
           <button key={item.id} type="button" className="admin-access-seg-btn" aria-pressed={view === item.id} onClick={() => setView(item.id)}>
             {item.label}
@@ -774,6 +831,8 @@ export default function AdminAccessLog() {
       {view === "signins" ? <SignIns includeMaster={includeMaster} onIncludeMaster={setIncludeMaster} onOpen={setTrail} /> : null}
       {view === "health" ? <Health /> : null}
       {view === "sessions" ? <Sessions includeMaster={includeMaster} onIncludeMaster={setIncludeMaster} onOpen={setTrail} /> : null}
+
+      <p className="admin-usage-note admin-access-footnote">Only you can see this. Entries are kept for 12 months.</p>
     </div>
   );
 }
