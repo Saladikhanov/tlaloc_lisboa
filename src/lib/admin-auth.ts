@@ -31,36 +31,52 @@ export function isAdminAuthConfigured(): boolean {
 
 export type AdminRole = "admin" | "developer";
 
-// Normal admin tokens keep the original format (`<expiry>.<signature>` over "admin:<expiry>"), so
-// sessions that are already signed in keep working. The developer role is signed into the token
-// (`<expiry>.developer.<signature>` over "developer:<expiry>").
-export function createAdminSessionToken(role: AdminRole = "admin"): string {
+// Token formats. Old ones stay valid so nobody is signed out on deploy:
+//   admin      `<expiry>.<signature>`                 signed over "admin:<expiry>"
+//   developer  `<expiry>.developer.<signature>`       signed over "developer:<expiry>"
+// New sign-ins carry a session id so the access log (feature 018) can tie visits to one session:
+//   `<expiry>.<role>.<sid>.<signature>`               signed over "<role>:<expiry>:<sid>"
+export function createAdminSessionToken(role: AdminRole = "admin", sessionId?: string): string {
   const expiresAtSeconds = Math.floor(Date.now() / 1000) + ADMIN_SESSION_TTL_SECONDS;
+  if (sessionId) {
+    const signature = signPayload(`${role}:${expiresAtSeconds}:${sessionId}`, getSessionSecret());
+    return `${expiresAtSeconds}.${role}.${sessionId}.${signature}`;
+  }
   const signature = signPayload(`${role}:${expiresAtSeconds}`, getSessionSecret());
   return role === "developer"
     ? `${expiresAtSeconds}.developer.${signature}`
     : `${expiresAtSeconds}.${signature}`;
 }
 
-export function getAdminSessionRole(token?: string): AdminRole | null {
+export type AdminSessionInfo = { role: AdminRole; sessionId: string | null };
+
+const isRole = (value: string): value is AdminRole => value === "admin" || value === "developer";
+
+export function getAdminSessionInfo(token?: string): AdminSessionInfo | null {
   if (!token) {
     return null;
   }
 
   const parts = token.split(".");
-  if (parts.length !== 2 && parts.length !== 3) {
+  if (parts.length < 2 || parts.length > 4) {
     return null;
   }
 
   const expiresAtRaw = parts[0];
   const signature = parts[parts.length - 1];
-  const role: AdminRole = parts.length === 3 ? (parts[1] as AdminRole) : "admin";
-  const expiresAtSeconds = Number(expiresAtRaw);
+  let role: AdminRole = "admin";
+  let sessionId: string | null = null;
 
-  if (parts.length === 3 && role !== "developer") {
-    return null;
+  if (parts.length === 3) {
+    if (parts[1] !== "developer") return null;
+    role = "developer";
+  } else if (parts.length === 4) {
+    if (!isRole(parts[1]) || !parts[2]) return null;
+    role = parts[1];
+    sessionId = parts[2];
   }
 
+  const expiresAtSeconds = Number(expiresAtRaw);
   if (!expiresAtRaw || !signature || !Number.isFinite(expiresAtSeconds)) {
     return null;
   }
@@ -69,8 +85,13 @@ export function getAdminSessionRole(token?: string): AdminRole | null {
     return null;
   }
 
-  const expectedSignature = signPayload(`${role}:${expiresAtRaw}`, getSessionSecret());
-  return safeEqual(signature, expectedSignature) ? role : null;
+  const payload = sessionId ? `${role}:${expiresAtRaw}:${sessionId}` : `${role}:${expiresAtRaw}`;
+  const expectedSignature = signPayload(payload, getSessionSecret());
+  return safeEqual(signature, expectedSignature) ? { role, sessionId } : null;
+}
+
+export function getAdminSessionRole(token?: string): AdminRole | null {
+  return getAdminSessionInfo(token)?.role ?? null;
 }
 
 export function verifyAdminSessionToken(token?: string): boolean {

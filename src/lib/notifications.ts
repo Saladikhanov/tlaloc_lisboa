@@ -1,3 +1,4 @@
+import { reportProblemLater } from "@/lib/health-report";
 import nodemailer from "nodemailer";
 import type { Locale, ReservationRecord } from "@/lib/types";
 import {
@@ -157,6 +158,7 @@ const deliverReservationEmails = async (
       const first = failed[0].reason;
       const reason = (first instanceof Error ? first.message : "Unknown email error").slice(0, 160);
       console.warn(`[email] failed: ${reason}`);
+      reportProblemLater({ kind: "notification_failed", place: "email", message: reason, errorName: "EmailSendFailed" });
       return { channel: "email", sent: false, reason };
     }
 
@@ -164,6 +166,7 @@ const deliverReservationEmails = async (
   } catch (error) {
     const reason = (error instanceof Error ? error.message : "Unknown email error").slice(0, 160);
     console.warn(`[email] failed: ${reason}`);
+    reportProblemLater({ kind: "notification_failed", place: "email", message: reason, errorName: "EmailSendFailed" });
     return { channel: "email", sent: false, reason };
   }
 };
@@ -266,11 +269,9 @@ export const sendReservationWhatsApp = async (
 
     return { channel: "whatsapp", sent: true };
   } catch (error) {
-    return {
-      channel: "whatsapp",
-      sent: false,
-      reason: error instanceof Error ? error.message : "Unknown WhatsApp error",
-    };
+    const reason = error instanceof Error ? error.message : "Unknown WhatsApp error";
+    reportProblemLater({ kind: "notification_failed", place: "whatsapp", message: reason, errorName: "WhatsAppSendFailed" });
+    return { channel: "whatsapp", sent: false, reason };
   }
 };
 
@@ -357,6 +358,7 @@ const postTelegramMessage = async (
       }
       const reason = `${response.status} ${description}`.trim();
       console.warn(`[telegram] failed: ${reason}`);
+      reportProblemLater({ kind: "notification_failed", place: "staff telegram", message: reason, errorName: "TelegramSendFailed" });
       return { channel: "telegram", sent: false, reason };
     }
 
@@ -368,6 +370,7 @@ const postTelegramMessage = async (
         ? "timeout"
         : "network error";
     console.warn(`[telegram] failed: ${reason}`);
+    reportProblemLater({ kind: "notification_failed", place: "staff telegram", message: reason, errorName: "TelegramSendFailed" });
     return { channel: "telegram", sent: false, reason };
   }
 };

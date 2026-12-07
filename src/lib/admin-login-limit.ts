@@ -32,15 +32,27 @@ export async function isLoginBlocked(ip: string, username: string): Promise<bool
   }
 }
 
-/** Remember one failed sign-in and drop rows older than a day so the table stays tiny. */
-export async function recordLoginFailure(ip: string, username: string): Promise<void> {
-  if (!prisma) return;
+/**
+ * Remember one failed sign-in and drop rows older than a day so the table stays tiny.
+ * Returns true exactly when this failure used up the allowance for the address or the username (a lock-out
+ * just started), so one alert is sent per lock-out and not one per attempt.
+ */
+export async function recordLoginFailure(ip: string, username: string): Promise<boolean> {
+  if (!prisma) return false;
   try {
-    await prisma.adminLoginFailure.create({ data: { ip, username: username.slice(0, 100) } });
+    const name = username.slice(0, 100);
+    await prisma.adminLoginFailure.create({ data: { ip, username: name } });
     await prisma.adminLoginFailure.deleteMany({
       where: { createdAt: { lt: new Date(Date.now() - 24 * 60 * 60_000) } },
     });
+    const since = windowStart();
+    const [byIp, byUsername] = await Promise.all([
+      prisma.adminLoginFailure.count({ where: { ip, createdAt: { gte: since } } }),
+      name ? prisma.adminLoginFailure.count({ where: { username: name, createdAt: { gte: since } } }) : Promise.resolve(0),
+    ]);
+    return byIp === MAX_FAILURES_PER_IP || byUsername === MAX_FAILURES_PER_USERNAME;
   } catch (error) {
     console.error("Admin login failure record failed", error);
+    return false;
   }
 }

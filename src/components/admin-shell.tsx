@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AdminLogoutButton from "@/components/admin-logout-button";
 import AdminThemeToggle from "@/components/admin-theme-toggle";
+import { useAdminRole } from "@/components/use-admin-role";
 
 type TabId =
   | "reservations"
@@ -17,7 +18,8 @@ type TabId =
   | "security"
   | "hours"
   | "notifications"
-  | "usage";
+  | "usage"
+  | "access";
 
 const ICON = {
   viewBox: "0 0 24 24",
@@ -67,11 +69,11 @@ const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
   { id: "notifications", label: "Notifications", icon: null },
   { id: "usage", label: "Usage", icon: null },
   { id: "security", label: "Settings", icon: null },
+  { id: "access", label: "Access log", icon: null },
 ];
 
-const PRIMARY_TABS = TABS.slice(0, 3);
-const MORE_TABS = TABS.slice(3);
 const TAB_IDS = TABS.map((tab) => tab.id);
+const PRIMARY_COUNT = 3;
 
 /**
  * The admin navigation: a glass top bar with all tabs on desktop, and on phones a slim top bar plus a
@@ -85,6 +87,15 @@ export default function AdminShell() {
   const activeTab: TabId = TAB_IDS.includes(requestedTab as TabId) ? (requestedTab as TabId) : "reservations";
   const activeLabel = TABS.find((tab) => tab.id === activeTab)?.label ?? "Back office";
   const [moreOpen, setMoreOpen] = useState(false);
+  const tabsRef = useRef<HTMLUListElement>(null);
+  const { isMaster } = useAdminRole();
+  // The access log tab is only listed for the master admin.
+  const [openProblems, setOpenProblems] = useState(0);
+  const visibleTabs = TABS.filter((tab) => tab.id !== "access" || isMaster).map((tab) =>
+    tab.id === "access" && openProblems > 0 ? { ...tab, label: `Access log (${openProblems})` } : tab,
+  );
+  const PRIMARY_TABS = visibleTabs.slice(0, PRIMARY_COUNT);
+  const MORE_TABS = visibleTabs.slice(PRIMARY_COUNT);
 
   // Close the sheet on any tap outside it and on Escape.
   useEffect(() => {
@@ -110,6 +121,26 @@ export default function AdminShell() {
     };
   }, [moreOpen]);
 
+  // The tab strip scrolls sideways with no visible bar, so keep the open tab in view (the last tabs sit off-screen).
+  useEffect(() => {
+    tabsRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [activeTab, isMaster, openProblems]);
+
+  // Open health problems show next to the Access log name, so a problem is noticed without opening it.
+  useEffect(() => {
+    if (!isMaster) return;
+    let cancelled = false;
+    fetch("/api/admin/access-log/health?status=open&limit=1", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { data?: { openCount?: number } } | null) => {
+        if (!cancelled) setOpenProblems(body?.data?.openCount ?? 0);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isMaster, activeTab]);
+
   const tabHref = (id: TabId) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", id);
@@ -127,8 +158,8 @@ export default function AdminShell() {
           </Link>
           <span className="admin-shell-title">{activeLabel}</span>
 
-          <ul className="admin-shell-tabs">
-            {TABS.map((tab) => (
+          <ul className="admin-shell-tabs" ref={tabsRef}>
+            {visibleTabs.map((tab) => (
               <li key={tab.id}>
                 <Link
                   href={tabHref(tab.id)}
