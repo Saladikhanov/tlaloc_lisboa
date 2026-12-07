@@ -929,6 +929,7 @@ export default function ReserveFlow() {
                         onClick={() => {
                           setEmail(emailSuggestion);
                           setEmailSuggestion(null);
+                          emailInputRef.current?.focus();
                         }}
                       >
                         {emailSuggestion}
