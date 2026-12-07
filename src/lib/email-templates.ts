@@ -161,6 +161,9 @@ const detailRows = (input: EmailReservation, locale: EmailLocale): Row[] => {
   return rows;
 };
 
+// Each detail is a small label above its value, one full-width cell per line. A two-column table broke on
+// phones (long names split mid-word, the phone number pushed the columns around), and stacking removes the
+// column maths in every mail client.
 const detailsHtml = (rows: Row[]): string => {
   const body = rows
     .map((row, index) => {
@@ -169,15 +172,17 @@ const detailsHtml = (rows: Row[]): string => {
       const cell = row.href
         ? `<a class="lnk" href="${escapeHtml(row.href)}" style="color:${C.teal};text-decoration:underline;white-space:nowrap;">${value}</a>`
         : value;
-      const wrap = row.nowrap ? "white-space:nowrap;" : "word-break:break-word;";
+      const wrap = row.nowrap ? "white-space:nowrap;" : "word-wrap:break-word;overflow-wrap:break-word;";
       return `<tr>
-<td class="hair t-muted" valign="top" width="112" style="${border}padding:12px 12px 12px 0;font:400 14px/20px ${FONT};color:${C.muted};">${escapeHtml(row.label)}</td>
-<td class="hair t-text" valign="top" style="${border}padding:12px 0;font:400 16px/22px ${FONT};color:${C.teal};${wrap}">${cell}</td>
+<td class="t-muted" style="padding:14px 0 2px 0;font:400 14px/20px ${FONT};color:${C.muted};">${escapeHtml(row.label)}</td>
+</tr>
+<tr>
+<td class="hair t-text" style="${border}padding:0 0 14px 0;font:400 16px/22px ${FONT};color:${C.teal};${wrap}">${cell}</td>
 </tr>`;
     })
     .join("\n");
 
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="rule" style="border-top:2px solid ${C.teal};table-layout:fixed;">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="rule" style="border-top:2px solid ${C.teal};">
 ${body}
 </table>`;
 };
