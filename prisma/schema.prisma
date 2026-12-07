@@ -273,3 +273,14 @@ model MessageExtraCharge {
 
   @@index([periodId])
 }
+
+// Feature 014: failed admin sign-ins, used to slow down password guessing. Short-lived rows, no passwords.
+model AdminLoginFailure {
+  id        String   @id @default(cuid())
+  ip        String
+  username  String
+  createdAt DateTime @default(now())
+
+  @@index([ip, createdAt])
+  @@index([username, createdAt])
+}

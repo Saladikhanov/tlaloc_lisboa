@@ -6,6 +6,7 @@ import {
   isAdminAuthConfigured,
   type AdminRole,
 } from "@/lib/admin-auth";
+import { getClientIp, isLoginBlocked, LOGIN_WINDOW_MINUTES, recordLoginFailure } from "@/lib/admin-login-limit";
 import { ensureBootstrapAdmin, ensureDeveloperAdmin, validateAdminLogin } from "@/lib/admin-user-store";
 
 type LoginPayload = {
@@ -25,6 +26,14 @@ export async function POST(request: Request) {
   const username = typeof payload?.username === "string" ? payload.username.trim() : "";
   const password = typeof payload?.password === "string" ? payload.password : "";
 
+  const ip = getClientIp(request);
+  if (await isLoginBlocked(ip, username)) {
+    return NextResponse.json(
+      { error: `Too many failed attempts. Try again in ${LOGIN_WINDOW_MINUTES} minutes.` },
+      { status: 429, headers: { "Retry-After": String(LOGIN_WINDOW_MINUTES * 60) } },
+    );
+  }
+
   let role: AdminRole | null = null;
   try {
     await ensureBootstrapAdmin();
@@ -32,6 +41,7 @@ export async function POST(request: Request) {
 
     role = await validateAdminLogin(username, password);
     if (!role) {
+      await recordLoginFailure(ip, username);
       return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
     }
   } catch {
