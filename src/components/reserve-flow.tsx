@@ -201,7 +201,7 @@ const texts = {
     nameError: "Enter your full name.",
     phoneError: "Enter a phone or WhatsApp number so we can confirm your table.",
     emailError: "Enter a valid email address, or leave the field empty.",
-    emailDomainError: "That email domain does not seem to exist. Check the address or leave the field empty.",
+    emailDomainError: "Check your email address, or leave the field empty.",
     emailDidYouMean: "Did you mean",
     successNextBodyEmail:
       "We will review your request and email you as soon as it is confirmed. We may also contact you by phone or WhatsApp.",
@@ -255,7 +255,7 @@ const texts = {
     nameError: "Indique o seu nome completo.",
     phoneError: "Indique um telefone ou WhatsApp para podermos confirmar a mesa.",
     emailError: "Indique um email válido ou deixe o campo vazio.",
-    emailDomainError: "Este domínio de email não parece existir. Verifique o endereço ou deixe o campo vazio.",
+    emailDomainError: "Verifique o seu email ou deixe o campo vazio.",
     emailDidYouMean: "Queria dizer",
     successNextBodyEmail:
       "Vamos rever o seu pedido e enviar-lhe um email assim que estiver confirmado. Também podemos contactá-lo por telefone ou WhatsApp.",
