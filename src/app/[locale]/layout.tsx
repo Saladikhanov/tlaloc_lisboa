@@ -7,6 +7,7 @@ import { routing } from "@/i18n/routing";
 import { getPublicWhatsappNumber } from "@/lib/tutorial-settings-store";
 
 export const revalidate = 60;
+export const dynamicParams = false;
 
 type Props = {
   children: React.ReactNode;
