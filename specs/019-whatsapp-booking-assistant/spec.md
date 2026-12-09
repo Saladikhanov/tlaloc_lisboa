@@ -18,6 +18,16 @@ This feature adds an assistant that answers on the restaurant's WhatsApp number.
 
 **Out of scope for this stage**: reminders, guest cancellation or changes by reply, recognising returning guests, payments, answering general questions (opening hours, menu).
 
+## Clarifications
+
+### Session 2026-12-09
+
+- Q: Where do staff read and answer a handed-over chat? → A: In the WhatsApp Business app on the same number, as today; the assistant pauses in a chat as soon as a staff member replies by hand.
+- Q: After a staff member replies by hand, when does the assistant answer that guest again? → A: Once the chat has had no staff reply for 12 hours; a booking message after that gets an automatic answer.
+- Q: Should the Decline message suggest other free times? → A: Yes, up to three nearby free times as buttons; tapping one reads the booking back and, on Yes, creates a new request for staff.
+- Q: What happens if nobody answers a handoff for a long time? → A: Staff get one reminder alert after 2 hours; the guest hears nothing more automatically until a person replies.
+- Q: How long is conversation text kept? → A: 30 days, then deleted automatically; the reservation stays under the normal reservation retention.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Book a table with one WhatsApp message (Priority: P1)
@@ -42,7 +52,7 @@ A guest writes to the restaurant's WhatsApp number in their own words, in Portug
 
 ### User Story 2 - Staff confirm or decline with one tap (Priority: P1)
 
-When a WhatsApp booking is created, staff are alerted through their existing channels with the details and a Confirm and a Decline button. On Confirm, the guest receives a confirmation in the same WhatsApp chat. On Decline, the guest is told the table is not available and invited to suggest another time.
+When a WhatsApp booking is created, staff are alerted through their existing channels with the details and a Confirm and a Decline button. On Confirm, the guest receives a confirmation in the same WhatsApp chat. On Decline, the guest is told the table is not available and offered nearby free times.
 
 **Why this priority**: Staff keep control of capacity, and the guest gets a clear answer. It is what lets staff stop writing messages by hand.
 
@@ -52,7 +62,7 @@ When a WhatsApp booking is created, staff are alerted through their existing cha
 
 1. **Given** a new WhatsApp reservation, **When** it is saved, **Then** staff receive the same kind of alert as for a website booking, marked with its source.
 2. **Given** staff press Confirm, **When** the reservation is confirmed, **Then** the guest receives a confirmation in the same chat with date, time, party size and the restaurant name.
-3. **Given** staff press Decline, **When** the reservation is cancelled, **Then** the guest receives a short message saying the table is not available and asking them to write another time.
+3. **Given** staff press Decline, **When** the reservation is cancelled, **Then** the guest receives a short message saying the table is not available, with up to three nearby free times as buttons and an invitation to write another time.
 4. **Given** the booking was already confirmed or declined, **When** staff open the link again, **Then** they see its current state and no second message is sent to the guest.
 5. **Given** the guest's WhatsApp reply window has closed before staff answer, **When** the answer is sent, **Then** the guest still receives it through an approved message format, or staff are told it could not be delivered.
 
@@ -76,7 +86,7 @@ When the requested time cannot be booked, the guest is offered the nearest times
 
 ### User Story 4 - Hand anything else to a person (Priority: P2)
 
-If the message is not a booking request, is still unclear after two attempts, or needs a human (allergies, large groups or events, a complaint, "talk to someone"), the assistant tells the guest that a team member will reply, passes the chat to staff with a short note of why, and stays silent in that chat until staff close the handoff.
+If the message is not a booking request, is still unclear after two attempts, or needs a human (allergies, large groups or events, a complaint, "talk to someone"), the assistant tells the guest that a team member will reply, passes the chat to staff with a short note of why, and stays silent in that chat while staff handle it.
 
 **Why this priority**: It keeps the assistant safe. Without it, wrong answers reach guests.
 
@@ -86,7 +96,7 @@ If the message is not a booking request, is still unclear after two attempts, or
 
 1. **Given** a message the assistant cannot turn into a booking after two attempts, **When** the second attempt fails, **Then** the chat is handed to staff.
 2. **Given** a party size above what the website accepts, **When** the assistant reads it, **Then** the chat is handed to staff.
-3. **Given** a chat handed to staff, **When** the guest writes again, **Then** the assistant does not reply until staff mark it handled.
+3. **Given** a chat handed to staff, **When** the guest writes again before staff have replied, **Then** the assistant does not reply automatically.
 4. **Given** the language-understanding service is unavailable or returns something unusable, **When** a guest writes, **Then** the chat is handed to staff and the guest is told a team member will reply, so no message is left unanswered.
 
 ---
@@ -116,6 +126,7 @@ Staff see a source (Website, WhatsApp or Staff) on every reservation in the back
 - Staff are slow to confirm: the guest has already been told the restaurant is checking, and the booking stays new in the back office until staff act, exactly like a website booking.
 - The guest writes in a third language: the assistant replies in English and, if the message cannot be understood, hands over to staff.
 - The same guest sends a second booking request while one is waiting for staff: the assistant creates a second reservation only if the guest confirms it; it never overwrites the first.
+- A handoff gets no staff reply: after 2 hours staff get one reminder alert; the guest is not messaged again automatically.
 - The guest writes in the middle of the night: the assistant replies immediately; staff see the booking on the next shift as for any other booking.
 - The booking guard used for the website (rate limits, abuse protection) applies equally: a number that sends too many requests is handed to staff rather than creating more reservations.
 - Delivery to the guest fails (blocked number, unreachable): the reservation is still saved and staff are told the guest could not be reached.
@@ -147,13 +158,14 @@ Staff see a source (Website, WhatsApp or Staff) on every reservation in the back
 
 - **FR-014**: When a WhatsApp reservation is saved, staff MUST be alerted through the same channels and switches as for website bookings, and the alert MUST show the source.
 - **FR-015**: Staff MUST be able to Confirm or Decline a WhatsApp reservation from the existing alert and confirmation page. Decline sets the reservation to cancelled.
-- **FR-016**: On Confirm, the guest MUST receive a confirmation in the same WhatsApp chat. On Decline, the guest MUST receive a message that the table is not available and an invitation to write another time. Neither message is sent twice for the same decision.
+- **FR-016**: On Confirm, the guest MUST receive a confirmation in the same WhatsApp chat. On Decline, the guest MUST receive a message that the table is not available, with up to three nearby free times as buttons and an invitation to write another time; tapping a time reads the booking back, and a guest Yes creates a new request for staff. Neither message is sent twice for the same decision.
 - **FR-017**: If a message to the guest cannot be delivered, the reservation MUST stay saved and staff MUST be told.
 
 **Handoff**
 
 - **FR-018**: The system MUST hand the chat to staff when the message is not a booking request, when it is unclear after two attempts, when the message mentions allergies, a large group or event, a complaint, or asks for a person, and when the party size is above what the website accepts.
-- **FR-019**: On handoff, the system MUST tell the guest that a team member will reply, alert staff with the reason and a short excerpt of the conversation, and MUST NOT reply automatically again in that chat until staff mark the handoff as handled.
+- **FR-019**: On handoff, the system MUST tell the guest that a team member will reply, alert staff with the reason and a short excerpt of the conversation, and MUST NOT reply automatically again in that chat while the handoff is open. The assistant stays paused in a chat from the moment a handoff is created, and for as long as a staff member has replied by hand in the WhatsApp Business app within the last 12 hours. It resumes automatically once the chat has had no staff reply for 12 hours.
+- **FR-019a**: If a handoff has had no staff reply after 2 hours, the system MUST send staff one reminder alert for it. It MUST NOT send the guest any further automatic message about the handoff.
 - **FR-020**: If the language-understanding service fails or returns unusable output, the system MUST hand the chat to staff instead of leaving the guest without an answer.
 - **FR-021**: The language-understanding service MUST be replaceable by changing a setting, without changing the booking rules.
 
@@ -175,7 +187,7 @@ Staff see a source (Website, WhatsApp or Staff) on every reservation in the back
 - **WhatsApp conversation**: A guest's chat with the restaurant, identified by the guest's WhatsApp number. Holds the booking in progress (party size, date, time, name, language), the number of failed attempts, and whether it is automated or handed to staff.
 - **Conversation message**: One incoming or outgoing message with its time, kept for 30 days for handoffs and troubleshooting.
 - **Reservation**: The existing booking record, extended with a source (Website, WhatsApp, Staff).
-- **Handoff**: A conversation passed to staff, with the reason, a short excerpt, and a state (open or handled).
+- **Handoff**: A conversation passed to staff, with the reason, a short excerpt, and a state (open until a staff member replies by hand, then handled; the assistant stays paused until 12 hours after the last staff reply).
 
 ## Success Criteria *(mandatory)*
 
@@ -194,7 +206,7 @@ Staff see a source (Website, WhatsApp or Staff) on every reservation in the back
 
 - The restaurant's WhatsApp number is (or will be) registered with the official WhatsApp Business messaging service, and the owner accepts the per-message fee. The exact provider and how the number is migrated are decided in the plan.
 - The existing outgoing WhatsApp integration is used for staff and guest notices today; whether the assistant reuses it or needs a different one is a planning decision.
-- Staff keep their usual way of reading and answering chats for anything handed over, either the WhatsApp Business app or another inbox, decided in the plan.
+- Staff keep using the WhatsApp Business app on the same number to read and answer handed-over chats. The number must therefore support the assistant and the app at the same time; how that is set up is decided in the plan.
 - The guest's WhatsApp number becomes the reservation phone number. The email address is not required for WhatsApp bookings.
 - The assistant uses the same party-size limit, opening hours, closures and slot rules as the website; larger groups go to staff.
 - Staff Confirm and Decline reuse the existing confirmation flow (feature 005); Decline is new and sets the reservation to cancelled. Staff alert channels and their on/off switches (feature 003, 007) are reused.

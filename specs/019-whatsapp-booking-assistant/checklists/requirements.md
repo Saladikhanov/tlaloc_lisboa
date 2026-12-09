@@ -32,5 +32,5 @@
 ## Notes
 
 - Defaults chosen instead of clarification markers, recorded in Assumptions: 30-day retention of conversation text, Decline added to the confirm flow, larger groups go to staff, third languages answered in English.
-- Worth confirming in `/speckit-clarify`: the 30-day retention, whether staff keep using the WhatsApp Business app alongside the assistant, and whether Decline should offer alternative times.
+- Clarified on 2026-12-09 (5 of 5): staff keep using the WhatsApp Business app, the assistant resumes 12 hours after the last staff reply, Decline offers nearby times, one staff reminder after 2 hours without a reply, 30-day retention of conversation text.
 - Open for the plan (not the spec): WhatsApp provider (existing Twilio vs Meta directly), which language model, and how handoffs are handled in staff's inbox.
