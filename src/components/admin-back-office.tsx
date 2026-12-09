@@ -1,5 +1,6 @@
 "use client";
 
+import { buildMailtoUrl } from "@/lib/mailto";
 import dynamic from "next/dynamic";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -517,17 +518,8 @@ const toEmailUrl = (
   reservation: AdminReservationRecord,
   templates: AdminMessageTemplate[],
 ): string => {
-  const normalized = email.trim();
-  if (!normalized) {
-    return "mailto:";
-  }
-
   const { subject, body } = getContactTemplate(reservation, templates);
-  const params = new URLSearchParams({
-    subject,
-    body,
-  });
-  return `mailto:${normalized}?${params.toString()}`;
+  return buildMailtoUrl(email, subject, body);
 };
 
 const getMessageLanguageLabel = (reservation: AdminReservationRecord): "EN" | "PT" =>
@@ -580,15 +572,11 @@ const toRewardEmailUrl = (
   rewardCode: RewardCodeRecord,
   locale: "en" | "pt",
 ): string => {
-  const normalized = email.trim();
-  if (!normalized) {
-    return "mailto:";
-  }
-  const params = new URLSearchParams({
-    subject: locale === "pt" ? "Codigo promocional - Tlaloc Restaurant" : "Promo code - Tlaloc Restaurant",
-    body: getRewardMessage(rewardCode, locale),
-  });
-  return `mailto:${normalized}?${params.toString()}`;
+  return buildMailtoUrl(
+    email,
+    locale === "pt" ? "Codigo promocional - Tlaloc Restaurant" : "Promo code - Tlaloc Restaurant",
+    getRewardMessage(rewardCode, locale),
+  );
 };
 
 
