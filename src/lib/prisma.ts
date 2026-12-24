@@ -24,6 +24,7 @@ const hasRequiredReservationModels = (client: PrismaClient | null | undefined): 
   const modelClient = client as unknown as Record<string, unknown>;
   return (
     "reservationClosure" in modelClient &&
+    "restaurantClosure" in modelClient &&
     "reservation" in modelClient &&
     "rewardProgramSettings" in modelClient &&
     "rewardCode" in modelClient

@@ -16,12 +16,12 @@ Staff add a closure in the back office with a first day, a last day and a reason
 
 **Why this priority**: This is the core need. Today a holiday must be blocked one day at a time and the website says nothing about it.
 
-**Independent Test**: Add a closure starting in a few days and check the home page, the booking page and the open/closed status in both languages.
+**Independent Test**: Add a closure starting in a few days and check the home page, the closed days on the booking page and the open/closed status in both languages.
 
 **Acceptance Scenarios**:
 
 1. **Given** no closure exists, **When** staff add one for 24–27 December, **Then** those four days cannot be booked in either language.
-2. **Given** a closure starts within its notice period, **When** a visitor opens the home or booking page, **Then** a notice shows the reason and the dates.
+2. **Given** a closure starts within its notice period, **When** a visitor opens the home page, **Then** a notice shows the reason and the dates.
 3. **Given** today is inside a closure, **When** a visitor opens the home page, **Then** the status says closed and gives the next day the restaurant opens.
 4. **Given** a visitor picks dates on the booking page, **When** they reach a closed day, **Then** it is disabled and the reason is available to them.
 5. **Given** a closure has ended, **When** a visitor opens the site, **Then** no trace of its notice remains.
@@ -120,11 +120,12 @@ Staff copy an earlier closure, adjust the dates and save.
 
 **Public site**
 
-- **FR-008**: The home and booking pages MUST show a notice from the start of the notice period until the closure ends, with text built from the reason and dates, in English and Portuguese.
+- **FR-008**: The home page (and no other) MUST show a notice from the start of the notice period until the closure ends, with text built from the reason and dates, in English and Portuguese.
 - **FR-009**: During a closure the open/closed status MUST show closed and the next day the restaurant opens.
 - **FR-010**: Closed days MUST NOT be bookable, and this MUST be enforced when a booking is submitted, not only in the date picker.
 - **FR-011**: The site's machine-readable restaurant information MUST list current and announced closures.
 - **FR-012**: Christmas and New Year closures MUST use a festive style and all others a plain one; both MUST be readable on phones and accessible.
+- **FR-028**: While a Christmas closure is announced or running, every public page MUST show a short, decorative snowfall that never blocks input and is off for visitors who prefer reduced motion.
 - **FR-013**: Announced ranges with the same reason whose notice periods overlap MUST appear in a single notice.
 
 **Existing bookings**

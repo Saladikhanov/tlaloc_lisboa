@@ -386,6 +386,14 @@ const sendTelegramAlert = async (
   return postTelegramMessage(text, confirmUrl, usageKind);
 };
 
+// Feature 020: tells staff that a closure was added or removed. Follows the Telegram on/off switch.
+export const sendClosureStaffMessage = async (text: string): Promise<NotificationStatus> => {
+  if (!(await isStaffChannelEnabled("telegram"))) {
+    return { channel: "telegram", sent: false, reason: "Disabled in settings." };
+  }
+  return postTelegramMessage(text, undefined, "staff_alert");
+};
+
 // Settings-page test: ignores the on/off switch, sends a clearly marked plain message.
 export const sendTelegramTestMessage = (): Promise<NotificationStatus> =>
   postTelegramMessage(

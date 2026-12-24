@@ -2,7 +2,8 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { closureOn, type PublicClosure } from "@/lib/closure-rules";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { isValidEmail } from "@/lib/email-validation";
 import { suggestEmailFix } from "@/lib/email-typo";
@@ -290,6 +291,8 @@ function ModalStatusIcon({ variant }: { variant: "full" | "closed" }) {
 }
 
 export default function ReserveFlow() {
+  const tClosures = useTranslations("Closures");
+  const [closures, setClosures] = useState<PublicClosure[]>([]);
   const localeValue = useLocale();
   const locale = localeValue as Locale;
   const t = texts[locale];
@@ -394,6 +397,21 @@ export default function ReserveFlow() {
     };
   }, []);
 
+  const loadClosures = async () => {
+    try {
+      const response = await fetch("/api/closures", { cache: "no-store" });
+      if (!response.ok) return;
+      const json = (await response.json()) as { data?: PublicClosure[] };
+      setClosures(json.data ?? []);
+    } catch {
+      // The server still refuses bookings on closed days.
+    }
+  };
+
+  useEffect(() => {
+    void loadClosures();
+  }, []);
+
   useEffect(() => {
     let active = true;
     const loadMonthAvailability = async () => {
@@ -459,7 +477,11 @@ export default function ReserveFlow() {
       const slots = json.data ?? [];
       setAvailableSlots(slots);
 
-      if (slots.length === 0) {
+      const closure = closureOn(closures, date);
+      if (slots.length === 0 && closure) {
+        setCurrentStep(1);
+        setAvailabilityModal({ title: tClosures(closure.reason), message: t.dayClosedBody, variant: "closed" });
+      } else if (slots.length === 0) {
         setCurrentStep(1);
         const weekday = dayFromIsoDate(date);
         const dayHours =
@@ -587,7 +609,13 @@ export default function ReserveFlow() {
 
       const json = (await response.json()) as { error?: string; code?: string };
       if (!response.ok) {
-        if (json.code === "slot_unavailable") {
+        if (json.code === "closed") {
+          void loadClosures();
+          setCurrentStep(1);
+          setSelectedDate("");
+          setSelectedTime("");
+          setAvailabilityModal({ title: t.dayClosedTitle, message: json.error ?? t.dayClosedBody, variant: "closed" });
+        } else if (json.code === "slot_unavailable") {
           setAvailabilityModal({
             title: t.fullTitle,
             message: t.slotTaken,
@@ -789,12 +817,19 @@ export default function ReserveFlow() {
                   const isFullDayUnavailable =
                     Object.prototype.hasOwnProperty.call(dailyAvailability, isoDate) &&
                     dailyAvailability[isoDate] === false;
+                  const closure = closureOn(closures, isoDate);
+                  const unavailableLabel = closure
+                    ? `${tClosures("closedDay")}: ${tClosures(closure.reason)}`
+                    : isFullDayUnavailable
+                      ? t.fullyBooked
+                      : undefined;
                   const isDisabled =
-                    isPast || Boolean(dayHours?.isClosed) || isFullDayUnavailable;
+                    isPast || Boolean(dayHours?.isClosed) || Boolean(closure) || isFullDayUnavailable;
                   const classNames = [
                     "reserve-calendar-day",
                     selectedDate === isoDate ? "active" : "",
                     isoDate === todayIso ? "today" : "",
+                    closure ? "closed-day" : "",
                   ]
                     .filter(Boolean)
                     .join(" ");
@@ -806,11 +841,9 @@ export default function ReserveFlow() {
                       className={classNames}
                       disabled={isDisabled}
                       aria-pressed={selectedDate === isoDate}
-                      aria-label={
-                        isFullDayUnavailable ? `${cell.day}, ${t.fullyBooked}` : undefined
-                      }
+                      aria-label={unavailableLabel ? `${cell.day}, ${unavailableLabel}` : undefined}
                       onClick={() => void loadAvailability(isoDate)}
-                      title={isFullDayUnavailable ? t.fullyBooked : undefined}
+                      title={unavailableLabel}
                     >
                       {cell.day}
                     </button>

@@ -163,3 +163,10 @@ Telegram message. Opening it never changes the booking; the button on the page d
 - Admin dropdowns use their own chevron (`--a-select-arrow`, themed) with room to the edge instead of the native arrow stuck to the border.
 - The Pricing card is a list of collapsed sections (Fee and billing, Scheduled fee change, Platform setup, Message prices, Free emails, Printout, What the base fee covers), each showing its current value on one line and opening only to edit, then one Save button. Period dates are chosen from a list of valid period starts for the billing day, so an invalid date cannot be entered; the server still validates everything.
 - Developer only: the Pricing card (fees, scheduled fee change, setup, free emails, starting email count, three prices), the Extra charges card, Mark as paid/unpaid and Reset usage (two-step confirmation).
+
+## Announcement area and closures (feature 020)
+- `Announcements` is the area under the header of the home page. Each kind is a child using `AnnouncementStrip` Most important first. Closures are the only kind so far.
+- **Strip:** a slim rounded card floating just under the header (part of the floating layer, the page layout does not move) on the home page only, from the notice date until the closure ends. Teal with a drawn tree for Christmas and New Year, plain paper for everything else.
+- **Snow:** white flakes on every public page (not the back office) while a Christmas closure is announced or running. About 20 seconds, never blocks taps, off with reduced motion.
+- All colour pairs are existing tokens covered by `scripts/check-contrast.mjs`.
+- In the booking calendar a closed day is struck through and says why in its label; in the back office it carries the word "Closed".

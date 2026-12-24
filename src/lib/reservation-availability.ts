@@ -2,6 +2,8 @@ import {
   listReservationClosuresForDate,
   listReservationClosuresForMonth,
 } from "@/lib/reservation-closure-store";
+import { closureOn, lisbonToday } from "@/lib/closure-rules";
+import { listClosuresFrom } from "@/lib/closure-store";
 import { listWorkingHours } from "@/lib/working-hours-store";
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -70,10 +72,15 @@ export const listAvailableReservationSlots = async (date: string): Promise<strin
     return [];
   }
 
-  const [hours, closures] = await Promise.all([
+  const [hours, closures, wholeDayClosures] = await Promise.all([
     listWorkingHours(),
     listReservationClosuresForDate(date),
+    listClosuresFrom(lisbonToday()),
   ]);
+  if (closureOn(wholeDayClosures, date)) {
+    return [];
+  }
+
   const dayHours = hours.find((entry) => entry.weekday === weekday);
   if (!dayHours || dayHours.isClosed) {
     return [];
@@ -126,9 +133,10 @@ export const listAvailableReservationSlotsForMonth = async (
     return {};
   }
 
-  const [hours, closures] = await Promise.all([
+  const [hours, closures, wholeDayClosures] = await Promise.all([
     listWorkingHours(),
     listReservationClosuresForMonth(month),
+    listClosuresFrom(lisbonToday()),
   ]);
 
   const [year, monthNumber] = month.split("-").map(Number);
@@ -147,7 +155,7 @@ export const listAvailableReservationSlotsForMonth = async (
     const weekday = getWeekday(isoDate);
     const dayHours = weekday === null ? null : hours.find((entry) => entry.weekday === weekday);
 
-    if (!dayHours || dayHours.isClosed) {
+    if (!dayHours || dayHours.isClosed || closureOn(wholeDayClosures, isoDate)) {
       availability[isoDate] = false;
       continue;
     }

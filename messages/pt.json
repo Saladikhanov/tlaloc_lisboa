@@ -136,5 +136,20 @@
     },
     "emailYes": "Será enviado um email de confirmação",
     "emailNo": "Sem email, contactar por telefone"
+  },
+  "Closures": {
+    "label": "Aviso de encerramento",
+    "christmas": "Fechado no Natal e Ano Novo",
+    "easter": "Fechado na Páscoa",
+    "summer": "Fechado para férias de verão",
+    "public_holiday": "Fechado no feriado",
+    "private_event": "Fechado para um evento privado",
+    "sudden": "Fechado por imprevisto",
+    "other": "Estamos fechados",
+    "backOn": "Voltamos a {date}.",
+    "statusBackOn": "Fechado. Voltamos a {date}",
+    "book": "Reservar outra data",
+    "closedDay": "Fechado",
+    "bookingRefused": "Estamos fechados nesse dia. Escolha outra data."
   }
 }

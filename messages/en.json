@@ -136,5 +136,20 @@
     },
     "emailYes": "Confirmation email will be sent",
     "emailNo": "No email, contact by phone"
+  },
+  "Closures": {
+    "label": "Closure notice",
+    "christmas": "Closed for Christmas and New Year",
+    "easter": "Closed for Easter",
+    "summer": "Closed for our summer holidays",
+    "public_holiday": "Closed for the public holiday",
+    "private_event": "Closed for a private event",
+    "sudden": "Closed unexpectedly",
+    "other": "We are closed",
+    "backOn": "We are back on {date}.",
+    "statusBackOn": "Closed. Back on {date}",
+    "book": "Book another date",
+    "closedDay": "Closed",
+    "bookingRefused": "We are closed on that day. Please choose another date."
   }
 }

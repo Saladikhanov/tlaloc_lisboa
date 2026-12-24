@@ -13,6 +13,10 @@ import { getClientIp } from "@/lib/client-ip";
 import { isBookingRateLimited, looksLikeBot, mayEmailGuest, recordBooking } from "@/lib/booking-guard";
 import { emailDomainCanReceiveMail, isDisposableEmail } from "@/lib/email-domain-check";
 import { listAvailableReservationSlots } from "@/lib/reservation-availability";
+import { closureOn, lisbonToday } from "@/lib/closure-rules";
+import { listClosuresFrom } from "@/lib/closure-store";
+import en from "../../../../messages/en.json";
+import pt from "../../../../messages/pt.json";
 
 const requiredFields: (keyof ReservationPayload)[] = [
   "locale",
@@ -79,6 +83,11 @@ export async function POST(request: Request) {
       { error: errorMessage, code: "rate_limited" },
       { status: 429, headers: { "Retry-After": "3600" } },
     );
+  }
+
+  if (closureOn(await listClosuresFrom(lisbonToday()), payload.date as string)) {
+    const messages = payload.locale === "pt" ? pt : en;
+    return NextResponse.json({ error: messages.Closures.bookingRefused, code: "closed" }, { status: 400 });
   }
 
   const availableSlots = await listAvailableReservationSlots(payload.date as string);

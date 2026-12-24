@@ -53,7 +53,8 @@ src/app/api/
 └── reservations/route.ts       # "closed" code
 src/app/[locale]/{page.tsx,reserve/page.tsx}, src/app/llms.txt/route.ts
 src/components/
-├── closure-notice.tsx          # plain and festive
+├── announcements.tsx  # general announcement area
+├── closure-announcement.tsx    # plain and festive
 ├── home-open-status.tsx, reserve-flow.tsx
 ├── admin-closures.tsx          # list, copy (Opening hours tab)
 ├── admin-closure-dialog.tsx    # form and affected bookings (list and Calendar)

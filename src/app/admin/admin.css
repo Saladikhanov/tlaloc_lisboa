@@ -3118,3 +3118,23 @@ html:has(.admin-app) {
     transition: none;
   }
 }
+
+/* Feature 020: whole-day closures. The word "Closed" carries the meaning, not only the colour. */
+.admin-calendar-day.is-closed-day {
+  background: var(--a-surface-2);
+}
+
+.admin-calendar-closed-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--a-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.admin-closure-bookings {
+  margin: 0.5rem 0;
+  padding-left: 1.1rem;
+  max-height: 12rem;
+  overflow-y: auto;
+}

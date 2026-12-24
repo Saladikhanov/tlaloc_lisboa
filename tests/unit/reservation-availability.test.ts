@@ -6,6 +6,9 @@ vi.mock("@/lib/reservation-closure-store", () => ({
   listReservationClosuresForMonth: vi.fn(),
 }));
 
+vi.mock("@/lib/closure-store", () => ({ listClosuresFrom: vi.fn() }));
+
+import { listClosuresFrom } from "@/lib/closure-store";
 import {
   listAvailableReservationSlots,
   listAvailableReservationSlotsForMonth,
@@ -43,6 +46,7 @@ beforeEach(() => {
   at("2026-12-07T08:00:00Z");
   vi.mocked(listWorkingHours).mockResolvedValue(hours);
   setClosures([]);
+  vi.mocked(listClosuresFrom).mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -135,5 +139,24 @@ describe("listAvailableReservationSlotsForMonth", () => {
     expect(await listAvailableReservationSlotsForMonth("2026/12")).toEqual({});
     expect(await listAvailableReservationSlotsForMonth("2026-1")).toEqual({});
     expect(await listAvailableReservationSlotsForMonth("")).toEqual({});
+  });
+});
+
+describe("whole-day closures", () => {
+  const shut = {
+    id: "x",
+    startDate: "2026-12-14",
+    endDate: "2026-12-14",
+    reason: "sudden" as const,
+    noticeDays: 0,
+    createdBy: "test",
+  };
+
+  it("offers no slots on a closed day and marks it unavailable in the month", async () => {
+    vi.mocked(listClosuresFrom).mockResolvedValue([shut]);
+    expect(await listAvailableReservationSlots("2026-12-14")).toEqual([]);
+    const month = await listAvailableReservationSlotsForMonth("2026-12");
+    expect(month["2026-12-14"]).toBe(false);
+    expect(month["2026-12-21"]).toBe(true);
   });
 });

@@ -31,6 +31,16 @@ enum Locale {
   pt
 }
 
+enum ClosureReason {
+  christmas
+  easter
+  summer
+  public_holiday
+  private_event
+  sudden
+  other
+}
+
 // Old first-system bookings. Kept unused so the table stays in the schema until a later cleanup drops it.
 model LegacyReservation {
   id        String            @id @default(cuid())
@@ -144,6 +154,33 @@ model ReservationClosure {
   updatedAt DateTime @updatedAt
 
   @@index([date, startTime])
+}
+
+// Feature 020: whole days when the restaurant is shut. Public, unlike the hourly ReservationClosure above.
+model RestaurantClosure {
+  id         String        @id @default(cuid())
+  startDate  String
+  endDate    String
+  reason     ClosureReason
+  noticeDays Int           @default(14)
+  note       String?
+  createdBy  String
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([endDate, startDate])
+}
+
+// Feature 020: a Telegram close/reopen waiting for its Confirm tap. Short-lived, single use.
+model TelegramPendingAction {
+  id             String    @id @default(cuid())
+  action         String
+  date           String
+  telegramUserId String
+  expiresAt      DateTime
+  usedAt         DateTime?
+
+  @@index([expiresAt])
 }
 
 model MessageTemplate {

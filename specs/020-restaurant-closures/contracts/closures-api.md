@@ -2,7 +2,7 @@
 
 ## Public: `GET /api/closures`
 `200 { "data": [ { "startDate", "endDate", "reason" } ] }`: all closures not yet ended.
-Includes future ones not yet announced, so the date picker can explain them. Never returns note or author.
+Includes future ones not yet announced (the date picker needs the days) with reason `other`. Never returns note or author.
 
 ## Booking: `POST /api/reservations` (existing)
 A closed day answers `400 { "code": "closed", "error": <message in the guest's language> }`.

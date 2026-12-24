@@ -11,9 +11,9 @@
 - **Note**: manual bookings added by staff (`POST /api/admin/reservations`) do not check availability today. That stays: staff can override.
 
 ## R3. Freshness of public pages
-- **Decision**: keep the current caching and call `revalidatePath("/[locale]", "layout")` and `revalidatePath("/llms.txt")` after every closure change. Date-based visibility (notice start and end) relies on the existing 60 s revalidation; llms.txt on its hourly one.
-- **Rationale**: meets SC-003 without making pages dynamic.
-- **Check in implementation**: verify on a production build that both paths refresh, including from the webhook route.
+- **Decision**: rely on the existing 60 s revalidation for the locale pages; call `revalidatePath` only for `/llms.txt`.
+- **Rationale**: found while testing a production build: `revalidatePath("/[locale]", "layout")` together with `dynamicParams = false` made `/en` and `/en/reserve` answer 404. One minute meets SC-003.
+- **Note**: booking availability and `/api/closures` are not cached, so bookings stop at once.
 
 ## R4. Telegram commands
 - **Decision**: webhook on the existing staff bot: `POST /api/telegram/webhook`, registered with `setWebhook` and a `secret_token`. No library; `fetch` as today.

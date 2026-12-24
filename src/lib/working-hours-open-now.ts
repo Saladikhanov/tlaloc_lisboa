@@ -1,3 +1,4 @@
+import { closureOn, lisbonToday } from "@/lib/closure-rules";
 import type { WorkingHoursRecord } from "@/lib/working-hours-store";
 
 const toMinutes = (timeValue: string | null): number | null => {
@@ -67,7 +68,13 @@ export const getLisbonNow = (): { weekday: number; minutes: number } => {
   };
 };
 
-export function computeIsOpenNow(schedule: WorkingHoursRecord[]): boolean {
+export function computeIsOpenNow(
+  schedule: WorkingHoursRecord[],
+  closures: readonly { startDate: string; endDate: string }[] = [],
+): boolean {
+  if (closureOn(closures, lisbonToday())) {
+    return false;
+  }
   const lisbonNow = getLisbonNow();
   const todayHours = schedule.find((entry) => entry.weekday === lisbonNow.weekday);
   return todayHours ? isOpenNowForDay(todayHours, lisbonNow.minutes) : false;
