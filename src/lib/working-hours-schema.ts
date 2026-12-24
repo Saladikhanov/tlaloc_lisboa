@@ -36,3 +36,14 @@ export function buildOpeningHoursSpecification(
 
   return entries;
 }
+
+/** Whole-day closures, in the form search engines read: 00:00 to 00:00 means closed. */
+export function buildSpecialOpeningHoursSpecification(closures: readonly { startDate: string; endDate: string }[]) {
+  return closures.map((closure) => ({
+    "@type": "OpeningHoursSpecification" as const,
+    validFrom: closure.startDate,
+    validThrough: closure.endDate,
+    opens: "00:00",
+    closes: "00:00",
+  }));
+}

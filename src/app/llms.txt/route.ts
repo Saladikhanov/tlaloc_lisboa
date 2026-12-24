@@ -1,3 +1,6 @@
+import { lisbonToday, visibleClosures } from "@/lib/closure-rules";
+import { formatRange as formatDates } from "@/lib/closure-format";
+import { listClosuresForPages } from "@/lib/closure-store";
 import {
   LANDLINE_DISPLAY,
   UBER_EATS_WEB_URL,
@@ -43,10 +46,13 @@ const formatDay = (entry: WorkingHoursRecord | undefined): string => {
 
 export async function GET() {
   const base = getSiteBaseUrl();
-  const [hours, contact] = await Promise.all([
+  const today = lisbonToday();
+  const [hours, contact, closures] = await Promise.all([
     listWorkingHours(),
     listTutorialSettings(),
+    listClosuresForPages(today),
   ]);
+  const announced = visibleClosures(closures, today);
   const email = getPublicEmail(contact.businessEmail);
   const whatsapp = whatsappDigits(contact.businessPhone);
 
@@ -71,6 +77,17 @@ export async function GET() {
     "",
     "Times are Lisbon time. Online bookings are only offered inside opening hours.",
     "",
+    ...(announced.length > 0
+      ? [
+          "## Closures",
+          "",
+          ...announced.map(
+            (closure) =>
+              `- Closed ${formatDates(closure.startDate, closure.endDate, "en")} ${closure.endDate.slice(0, 4)}`,
+          ),
+          "",
+        ]
+      : []),
     "## Pages",
     "",
     `- [Home (English)](${base}/en): about the restaurant, opening hours, location and contact`,

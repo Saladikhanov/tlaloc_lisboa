@@ -11,6 +11,10 @@ import { useAdminRole } from "@/components/use-admin-role";
 import AdminNotificationCenter from "@/components/admin-notification-center";
 import AdminAlert from "@/components/admin-alert";
 import AdminDialog from "@/components/admin-dialog";
+import AdminCloseToday from "@/components/admin-close-today";
+import AdminClosureDialog, { type ClosureDraft } from "@/components/admin-closure-dialog";
+import AdminClosures from "@/components/admin-closures";
+import { REASON_LABELS, closureOn, type ClosureRecord } from "@/lib/closure-rules";
 import AdminCalendar from "@/components/admin-calendar";
 import AdminReservationList from "@/components/admin-reservation-list";
 import AdminToday from "@/components/admin-today";
@@ -590,6 +594,8 @@ export default function AdminBackOffice() {
   const [menuSections, setMenuSections] = useState<AdminMenuSection[]>([]);
   const [workingHours, setWorkingHours] = useState<AdminWorkingHours[]>([]);
   const [reservationClosures, setReservationClosures] = useState<AdminReservationClosure[]>([]);
+  const [dayClosures, setDayClosures] = useState<ClosureRecord[]>([]);
+  const [closureDraft, setClosureDraft] = useState<ClosureDraft | null>(null);
   const [messageTemplates, setMessageTemplates] = useState<AdminMessageTemplate[]>([]);
   const [rewardProgram, setRewardProgram] = useState<RewardProgramSettingsRecord>(defaultRewardProgram);
   const [rewardCodes, setRewardCodes] = useState<RewardCodeRecord[]>([]);
@@ -1075,6 +1081,9 @@ export default function AdminBackOffice() {
       day: cell.day,
       count: cell.reservations.length,
       hasClosure: cell.day !== null && closedDays.has(cell.day),
+      isClosedDay:
+        cell.day !== null &&
+        Boolean(closureOn(dayClosures, `${monthPrefix}${String(cell.day).padStart(2, "0")}`)),
       isToday: cell.day !== null && `${monthPrefix}${String(cell.day).padStart(2, "0")}` === todayIso,
       label:
         cell.day === null
@@ -1085,7 +1094,23 @@ export default function AdminBackOffice() {
               month: "long",
             }),
     }));
-  }, [calendarCells, calendarMonthDate, reservationClosures]);
+  }, [calendarCells, calendarMonthDate, reservationClosures, dayClosures]);
+  const loadDayClosures = useCallback(async () => {
+    try {
+      const response = await fetch("/api/admin/closures", { cache: "no-store" });
+      if (!response.ok) return;
+      const json = (await response.json()) as { data?: ClosureRecord[] };
+      setDayClosures(json.data ?? []);
+    } catch {
+      // Keep the list already on screen.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDayClosures();
+  }, [loadDayClosures]);
+
+  const selectedDayClosure = selectedCalendarDate ? closureOn(dayClosures, selectedCalendarDate) : undefined;
   const shiftCalendarMonth = (offset: number) => {
     const next = new Date(calendarMonthDate.getFullYear(), calendarMonthDate.getMonth() + offset, 1);
     setCalendarMonth(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`);
@@ -2174,6 +2199,10 @@ export default function AdminBackOffice() {
       ) : null}
 
       {activeTab === "today" ? (
+        <AdminCloseToday closures={dayClosures} reservations={reservations} onChanged={loadDayClosures} />
+      ) : null}
+
+      {activeTab === "today" ? (
         <AdminToday
           timeline={todayTimeline}
           actionKey={actionKey}
@@ -2616,6 +2645,16 @@ export default function AdminBackOffice() {
           onClosureToolsOpenChange={setIsClosureToolsOpen}
           onCreateClosure={createCalendarClosure}
           onRemoveClosure={deleteCalendarClosure}
+          dayClosure={
+            selectedDayClosure
+              ? { label: REASON_LABELS[selectedDayClosure.reason], note: selectedDayClosure.note }
+              : null
+          }
+          onStartClosure={() =>
+            selectedCalendarDate &&
+            setClosureDraft({ startDate: selectedCalendarDate, endDate: selectedCalendarDate })
+          }
+          onEditClosure={() => selectedDayClosure && setClosureDraft(selectedDayClosure)}
         />
       ) : null}
 
@@ -3342,6 +3381,19 @@ export default function AdminBackOffice() {
       {activeTab === "usage" ? <AdminMessageUsage /> : null}
 
       {activeTab === "access" && isMasterAdmin ? <AdminAccessLog /> : null}
+
+      {activeTab === "hours" ? (
+        <AdminClosures closures={dayClosures} onOpen={setClosureDraft} />
+      ) : null}
+
+      {closureDraft ? (
+        <AdminClosureDialog
+          draft={closureDraft}
+          reservations={reservations}
+          onClose={() => setClosureDraft(null)}
+          onChanged={loadDayClosures}
+        />
+      ) : null}
 
       {activeTab === "hours" ? (
         <section className="card">

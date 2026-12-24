@@ -11,7 +11,14 @@ import { computeIsOpenNow } from "@/lib/working-hours-open-now";
 import { LANDLINE_DISPLAY, LANDLINE_TEL, getPublicEmail, whatsappDigits } from "@/lib/contact";
 import { listTutorialSettings } from "@/lib/tutorial-settings-store";
 import { listWorkingHours } from "@/lib/working-hours-store";
-import { buildOpeningHoursSpecification } from "@/lib/working-hours-schema";
+import {
+  buildOpeningHoursSpecification,
+  buildSpecialOpeningHoursSpecification,
+} from "@/lib/working-hours-schema";
+import { Announcements } from "@/components/announcements";
+import ClosureAnnouncement from "@/components/closure-announcement";
+import { lisbonToday, toPublicClosures, visibleClosures } from "@/lib/closure-rules";
+import { listClosuresForPages } from "@/lib/closure-store";
 import { getSiteBaseUrl } from "@/lib/site-url";
 
 type Props = {
@@ -94,12 +101,15 @@ export default async function HomePage({ params }: Props) {
   const activeLocale = routing.locales.includes(locale as "en" | "pt")
     ? locale
     : routing.defaultLocale;
-  const [t, schedule, businessContact] = await Promise.all([
+  const today = lisbonToday();
+  const [t, schedule, businessContact, closures] = await Promise.all([
     getTranslations({ locale: activeLocale, namespace: "Home" }),
     listWorkingHours(),
     listTutorialSettings(),
+    listClosuresForPages(today),
   ]);
-  const isOpenNow = computeIsOpenNow(schedule);
+  const isOpenNow = computeIsOpenNow(schedule, closures);
+  const publicClosures = toPublicClosures(closures, today);
   const getDayHours = (weekday: number) => schedule.find((entry) => entry.weekday === weekday);
   const mon = getDayHours(1);
   const thu = getDayHours(4);
@@ -150,6 +160,7 @@ export default async function HomePage({ params }: Props) {
     hasMenu: `${base}/${activeLocale}/menu`,
     acceptsReservations: true,
     openingHoursSpecification: buildOpeningHoursSpecification(schedule),
+    specialOpeningHoursSpecification: buildSpecialOpeningHoursSpecification(visibleClosures(closures, today)),
     potentialAction: {
       "@type": "ReserveAction",
       target: {
@@ -189,9 +200,14 @@ export default async function HomePage({ params }: Props) {
       <PublicNav />
 
       <main id="main-content" className="site-shell">
+        <Announcements>
+          <ClosureAnnouncement closures={closures} locale={activeLocale} />
+        </Announcements>
         <section className="home-hero full-bleed" aria-labelledby="home-hero-title">
           <div className="home-hero-copy">
             <HomeOpenStatus
+              initialSchedule={schedule}
+              initialClosures={publicClosures}
               initialOpen={isOpenNow}
               openLabel={t("currentlyOpen")}
               closedLabel={t("currentlyClosed")}

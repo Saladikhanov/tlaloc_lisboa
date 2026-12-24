@@ -1,36 +1,53 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { closureOn, lisbonToday, nextOpenDay, type PublicClosure } from "@/lib/closure-rules";
+import { formatDay } from "@/lib/closure-format";
 import { computeIsOpenNow } from "@/lib/working-hours-open-now";
 import type { WorkingHoursRecord } from "@/lib/working-hours-store";
 
 type Props = {
   initialOpen: boolean;
+  initialSchedule: WorkingHoursRecord[];
+  initialClosures: PublicClosure[];
   openLabel: string;
   closedLabel: string;
 };
 
-export default function HomeOpenStatus({ initialOpen, openLabel, closedLabel }: Props) {
-  const [open, setOpen] = useState(initialOpen);
-
-  useEffect(() => {
-    setOpen(initialOpen);
-  }, [initialOpen]);
+export default function HomeOpenStatus({
+  initialOpen,
+  initialSchedule,
+  initialClosures,
+  openLabel,
+  closedLabel,
+}: Props) {
+  const locale = useLocale();
+  const t = useTranslations("Closures");
+  const [state, setState] = useState({
+    open: initialOpen,
+    schedule: initialSchedule,
+    closures: initialClosures,
+  });
 
   useEffect(() => {
     let canceled = false;
 
     const run = async () => {
       try {
-        const response = await fetch("/api/working-hours", { cache: "no-store" });
-        if (!response.ok) {
+        const [hours, closed] = await Promise.all([
+          fetch("/api/working-hours", { cache: "no-store" }),
+          fetch("/api/closures", { cache: "no-store" }),
+        ]);
+        if (!hours.ok || !closed.ok) {
           return;
         }
-        const body = (await response.json()) as { data?: WorkingHoursRecord[] };
-        if (canceled || !body.data) {
+        const schedule = ((await hours.json()) as { data?: WorkingHoursRecord[] }).data;
+        const closures = ((await closed.json()) as { data?: PublicClosure[] }).data;
+        if (canceled || !schedule || !closures) {
           return;
         }
-        setOpen(computeIsOpenNow(body.data));
+        setState({ open: computeIsOpenNow(schedule, closures), schedule, closures });
       } catch {
         /* keep SSR / previous value */
       }
@@ -43,10 +60,19 @@ export default function HomeOpenStatus({ initialOpen, openLabel, closedLabel }: 
     };
   }, []);
 
+  const current = closureOn(state.closures, lisbonToday());
+  const backOn = current
+    ? nextOpenDay(
+        current.endDate,
+        state.closures,
+        state.schedule.filter((day) => day.isClosed).map((day) => day.weekday),
+      )
+    : null;
+
   return (
-    <p className={`home-open-status ${open ? "open" : "closed"}`}>
+    <p className={`home-open-status ${state.open ? "open" : "closed"}`}>
       <span className="home-open-status-dot" aria-hidden="true" />
-      {open ? openLabel : closedLabel}
+      {backOn ? t("statusBackOn", { date: formatDay(backOn, locale) }) : state.open ? openLabel : closedLabel}
     </p>
   );
 }

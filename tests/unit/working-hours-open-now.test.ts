@@ -98,3 +98,11 @@ describe("computeIsOpenNow", () => {
     expect(computeIsOpenNow([day({ lunchOpen: "13:00", lunchClose: "13:00", dinnerOpen: null })])).toBe(false);
   });
 });
+
+describe("computeIsOpenNow with closures", () => {
+  it("is closed during a closure, even inside opening hours", () => {
+    at("2026-12-07T13:00:00Z");
+    expect(computeIsOpenNow([day({})])).toBe(true);
+    expect(computeIsOpenNow([day({})], [{ startDate: "2026-12-07", endDate: "2026-12-07" }])).toBe(false);
+  });
+});

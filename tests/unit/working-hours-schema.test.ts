@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOpeningHoursSpecification } from "@/lib/working-hours-schema";
+import { buildOpeningHoursSpecification, buildSpecialOpeningHoursSpecification } from "@/lib/working-hours-schema";
 import type { WorkingHoursRecord } from "@/lib/working-hours-store";
 
 const day = (overrides: Partial<WorkingHoursRecord>): WorkingHoursRecord => ({
@@ -46,5 +46,13 @@ describe("buildOpeningHoursSpecification", () => {
 
   it("skips a weekday outside 0 to 6", () => {
     expect(buildOpeningHoursSpecification([day({ weekday: 7 })])).toEqual([]);
+  });
+});
+
+describe("buildSpecialOpeningHoursSpecification", () => {
+  it("marks each closure as closed for its dates", () => {
+    expect(buildSpecialOpeningHoursSpecification([{ startDate: "2026-12-24", endDate: "2026-12-27" }])).toEqual([
+      { "@type": "OpeningHoursSpecification", validFrom: "2026-12-24", validThrough: "2026-12-27", opens: "00:00", closes: "00:00" },
+    ]);
   });
 });

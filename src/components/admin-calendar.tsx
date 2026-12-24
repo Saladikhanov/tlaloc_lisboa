@@ -12,6 +12,7 @@ export type CalendarCell = {
   day: number | null;
   count: number;
   hasClosure: boolean;
+  isClosedDay: boolean;
   isToday: boolean;
   label: string;
 };
@@ -50,6 +51,9 @@ type Props<R extends CardReservation> = {
   onClosureToolsOpenChange: (open: boolean) => void;
   onCreateClosure: () => void;
   onRemoveClosure: (id: string) => void;
+  dayClosure: { label: string; note?: string } | null;
+  onStartClosure: () => void;
+  onEditClosure: () => void;
 };
 
 const ICON = {
@@ -93,6 +97,9 @@ export default function AdminCalendar<R extends CardReservation>({
   onClosureToolsOpenChange,
   onCreateClosure,
   onRemoveClosure,
+  dayClosure,
+  onStartClosure,
+  onEditClosure,
 }: Props<R>) {
   const busy = actionKey !== null;
   const [pendingRemoval, setPendingRemoval] = useState<CalendarClosure | null>(
@@ -156,12 +163,13 @@ export default function AdminCalendar<R extends CardReservation>({
             <button
               key={`${cell.day}-${index}`}
               type="button"
-              className={`admin-calendar-day${selectedDay === cell.day ? " is-selected" : ""}${cell.isToday ? " is-today" : ""}`}
+              className={`admin-calendar-day${selectedDay === cell.day ? " is-selected" : ""}${cell.isToday ? " is-today" : ""}${cell.isClosedDay ? " is-closed-day" : ""}`}
               aria-pressed={selectedDay === cell.day}
-              aria-label={`${cell.label}, ${cell.count} confirmed${cell.hasClosure ? ", has a closed window" : ""}${cell.isToday ? ", today" : ""}`}
+              aria-label={`${cell.label}, ${cell.count} confirmed${cell.isClosedDay ? ", closed all day" : ""}${cell.hasClosure ? ", has a closed window" : ""}${cell.isToday ? ", today" : ""}`}
               onClick={() => onSelectDay(cell.day as number)}
             >
               <span className="admin-calendar-day-number">{cell.day}</span>
+              {cell.isClosedDay ? <span className="admin-calendar-closed-label">Closed</span> : null}
               <span className="admin-calendar-day-marks">
                 {cell.count > 0 ? (
                   <span className="admin-count">{cell.count}</span>
@@ -199,7 +207,7 @@ export default function AdminCalendar<R extends CardReservation>({
           <circle cx="12" cy="12" r="8" />
           <path d="M6.5 17.5l11-11" />
         </svg>{" "}
-        closed window
+        closed window · <span className="admin-calendar-closed-label">Closed</span> whole day
       </p>
 
       <div className="admin-calendar-detail">
@@ -212,6 +220,26 @@ export default function AdminCalendar<R extends CardReservation>({
             <h3 className="admin-calendar-day-title">
               {formatDate(selectedDate)}
             </h3>
+
+            <article className="admin-closures">
+              <div className="admin-closures-head">
+                <div>
+                  <h4>{dayClosure ? "Closed all day" : "Whole day"}</h4>
+                  <p className="admin-muted">
+                    {dayClosure
+                      ? [dayClosure.label, dayClosure.note].filter(Boolean).join(" · ")
+                      : "Close this day, or several days starting here."}
+                  </p>
+                </div>
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  onClick={dayClosure ? onEditClosure : onStartClosure}
+                >
+                  {dayClosure ? "Edit closure" : "Start a closure"}
+                </button>
+              </div>
+            </article>
 
             <article className="admin-closures">
               <div className="admin-closures-head">
