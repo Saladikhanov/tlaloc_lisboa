@@ -114,6 +114,7 @@ export default function AdminClosureDialog({ draft, reservations, onClose, onCha
               <label htmlFor="closure-start">First day</label>
               <input
                 id="closure-start"
+                name="startDate"
                 type="date"
                 required
                 disabled={isPast}
@@ -130,6 +131,7 @@ export default function AdminClosureDialog({ draft, reservations, onClose, onCha
               <label htmlFor="closure-end">Last day</label>
               <input
                 id="closure-end"
+                name="endDate"
                 type="date"
                 required
                 disabled={isPast}
@@ -142,6 +144,7 @@ export default function AdminClosureDialog({ draft, reservations, onClose, onCha
               <label htmlFor="closure-kind">Reason</label>
               <select
                 id="closure-kind"
+                name="reason"
                 disabled={isPast}
                 value={form.reason}
                 onChange={(event) => set({ reason: event.target.value as ClosureInput["reason"] })}
@@ -157,6 +160,7 @@ export default function AdminClosureDialog({ draft, reservations, onClose, onCha
               <label htmlFor="closure-notice">Show on website (days before)</label>
               <input
                 id="closure-notice"
+                name="noticeDays"
                 type="number"
                 min={0}
                 max={MAX_NOTICE_DAYS}
@@ -170,6 +174,8 @@ export default function AdminClosureDialog({ draft, reservations, onClose, onCha
               <label htmlFor="closure-note">Private note (optional, guests never see it)</label>
               <input
                 id="closure-note"
+                name="note"
+                autoComplete="off"
                 maxLength={MAX_NOTE_LENGTH}
                 disabled={isPast}
                 value={form.note}

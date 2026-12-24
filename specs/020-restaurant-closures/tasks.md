@@ -95,7 +95,7 @@
 ## Phase 8: Polish
 
 - [X] T041 Send the staff message "Closure added/removed: <dates> (<reason>). By <who>." from `src/lib/closure-service.ts` via `src/lib/notifications.ts` (only if the Telegram channel is on, usage kind `staff_alert`, never blocks the change), covering back office and bot (FR-020)
-- [ ] T042 [P] Audit new UI with the `web-design-guidelines` and `vercel-react-best-practices` skills
+- [X] T042 [P] Audit new UI with the `web-design-guidelines` and `vercel-react-best-practices` skills
 - [ ] T043 Run all `quickstart.md` checks on a production build, including page refresh after changes (research R3)
 - [X] T044 Run `npm run lint`, `npm test`, `npm run build`, `node scripts/check-contrast.mjs`
 - [ ] T045 With the owner's approval: apply the new `prisma/migrations/` to production before the code is released (the build does not apply them), then set the production variables and run `scripts/telegram-webhook.mjs` for the live bot

@@ -26,16 +26,13 @@ export default function Snowfall() {
               animationDelay: `${((index * 7) % 60) / 10}s`,
             }}
           >
-            <svg
-              viewBox="0 0 24 24"
-              width={size}
-              height={size}
-              style={{ animationDuration: `${duration}s`, animationDirection: index % 2 ? "reverse" : "normal" }}
-            >
-              {[0, 60, 120, 180, 240, 300].map((angle) => (
-                <path key={angle} d={ARMS[index % ARMS.length]} transform={`rotate(${angle} 12 12)`} />
-              ))}
-            </svg>
+            <i style={{ animationDuration: `${duration}s`, animationDirection: index % 2 ? "reverse" : "normal" }}>
+              <svg viewBox="0 0 24 24" width={size} height={size}>
+                {[0, 60, 120, 180, 240, 300].map((angle) => (
+                  <path key={angle} d={ARMS[index % ARMS.length]} transform={`rotate(${angle} 12 12)`} />
+                ))}
+              </svg>
+            </i>
           </span>
         );
       })}

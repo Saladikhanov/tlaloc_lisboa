@@ -1597,8 +1597,13 @@ html[data-admin-theme="dark"] {
 }
 
 .admin-closures-head p,
+.admin-closure > div {
+  min-width: 0;
+}
+
 .admin-closure p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .admin-closures-body {

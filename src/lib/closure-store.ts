@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { ClosureInput, ClosureRecord, PageClosure } from "@/lib/closure-rules";
@@ -48,7 +49,7 @@ export async function listClosuresFrom(today: string): Promise<ClosureRecord[]> 
  * Same, for public pages. The note and author are not even read, so they cannot end up in page data.
  * Errors give an empty list: the pages stay up if the database is briefly unavailable.
  */
-export async function listClosuresForPages(today: string): Promise<PageClosure[]> {
+export const listClosuresForPages = cache(async (today: string): Promise<PageClosure[]> => {
   if (!prisma) return [];
   try {
     return await prisma.restaurantClosure.findMany({
@@ -59,7 +60,7 @@ export async function listClosuresForPages(today: string): Promise<PageClosure[]
   } catch {
     return [];
   }
-}
+});
 
 export async function getClosure(id: string): Promise<ClosureRecord | null> {
   if (!prisma) return null;
